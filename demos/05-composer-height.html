@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Composer height · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .lines-a { margin-top: 6px; }
+  .lines-a i:nth-child(1) { width: 94%; }
+  .lines-a i:nth-child(2) { width: 88%; }
+  .lines-a i:nth-child(3) { width: 62%; }
+  .lines-b i:nth-child(1) { width: 90%; }
+  .lines-b i:nth-child(2) { width: 74%; }
+  /* The composer pill, with its buttons pinned to the bottom corners */
+  .chat-composer.composer { align-items: flex-end; padding: 14px 8px 14px 16px; color: var(--text); }
+  .composer .plus { line-height: 24px; }
+  .composer .send { margin: -6px 0; }
+  .rows { flex: 1; min-width: 0; overflow: hidden; }
+  .editor { font: 16px/24px var(--sans); outline: none; min-height: 24px; overflow-wrap: anywhere; }
+  .editor:empty::before { content: attr(data-placeholder); color: var(--dim); }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="key-on">
+  .composer { interpolate-size: allow-keywords; }
+</style>
+<style id="demo-css">
+  /* .composer is .Zv4Pa4OX; everything inside inherits it */
+  .rows { /* .nq8fqxDa */
+    transition: height .22s
+      cubic-bezier(.2, 0, 0, 1);
+  }
+
+  @media (min-width: 40rem) {
+    .rows.single-line { /* ._pUb6Ewh */
+      interpolate-size: numeric-only;
+      transition: none;
+    }
+  }
+</style>
+</head>
+<body data-key-first>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">05 / 12</span>
+    <span class="status">Seen live on chatgpt.com</span>
+    <h1>The composer grows to <code>height: auto</code></h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="chat-bubble">What's new in CSS?</div>
+          <div class="chat-lines lines-a"><i></i><i></i><i></i></div>
+          <div class="chat-lines lines-b"><i></i><i></i></div>
+          <div class="chat-composer composer" id="composer">
+            <span class="plus" aria-hidden="true">+</span>
+            <div class="rows single-line" id="rows">
+              <div class="editor" id="editor" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Message" data-placeholder="Ask anything"></div>
+            </div>
+            <span class="send" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Animate to auto</button>
+        <button type="button" id="type">Type a draft</button>
+        <button type="button" id="paste">Paste draft</button>
+        <button type="button" id="clear">Clear</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p><code>interpolate-size: allow-keywords</code> lets the browser animate between a number and a keyword such as <code>auto</code>. The property is <strong>inherited</strong>: ChatGPT sets it once on the composer, and everything inside it can then animate to <code>height: auto</code>.</p>
+    <ul>
+      <li>Where it doesn't want the animation, it turns it back off with <code>numeric-only</code>. On desktop, while the text fits on one line (<code>.single-line</code>), the rows don't animate. Delete text down to one line and the composer shrinks at once.</li>
+      <li>Turn off <em>Animate to auto</em>: the composer jumps to its new height at each new line. The readout shows the value <code>.rows</code> inherits.</li>
+      <li><em>Paste draft</em> puts several lines in at once, like the test in the script (52 px to 127 px). The last line of the readout records the composer's height every 40 ms after each change.</li>
+      <li>You can also click the composer and type in it.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>A transition only starts when the computed value changes. If the height is <code>auto</code> before and after typing, it stays <code>auto</code> and nothing animates, not even with <code>interpolate-size</code>. So this page's script pins the old height in pixels for one style change and then lets go back to <code>auto</code>. From there it is only CSS: with <code>allow-keywords</code> the browser animates from pixels to <code>auto</code>; with <code>numeric-only</code> it jumps. ChatGPT needs some similar trigger (its editor is ProseMirror), but the CSS doesn't say which.</p>
+    <p>Because of the <code>.single-line</code> opt-out, going back down to one line always snaps, with or without the switch. Class names are shortened; the real hashed names are in the comments.</p>
+    <h2>Checked here</h2>
+    <p>It works, with the catch above. Pasting a long draft, the composer went from 52 px to 85, 107, 117, 122 and 124 px (at 0, 40, 80, 120, 160 and 220 ms). Without <code>interpolate-size</code> there is no transition: it jumps to 124 px. Going back to one line, <code>.single-line</code> turns on <code>numeric-only</code> and the composer shrinks without animating.</p>
+  </section>
+
+  <nav class="pager"><a href="04-typing-dots.html">← 04 · Typing dots</a><a href="06-sidebar-fade.html">06 · Sidebar fade →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const composer = document.getElementById("composer");
+  const rows = document.getElementById("rows");
+  const editor = document.getElementById("editor");
+  const LINE = 24;
+  // The height the rows end at. The editor itself never animates.
+  let target = editor.offsetHeight;
+  let samples = [];
+  let sampling = 0;
+
+  // The composer's height every 40 ms of animation time after a change
+  // (every 400 ms of real time at 0.1×), until the transition is over.
+  function sample(fromRows) {
+    const id = ++sampling;
+    const pad = composer.offsetHeight - rows.offsetHeight;
+    samples = [Math.round(fromRows + pad)];
+    const iv = setInterval(() => {
+      if (id !== sampling) return clearInterval(iv);
+      samples.push(Math.round(composer.getBoundingClientRect().height));
+      if (!rows.getAnimations().length || samples.length > 9) clearInterval(iv);
+    }, 40 / demo.rate);
+  }
+
+  function sync() {
+    const next = editor.offsetHeight;
+    rows.classList.toggle("single-line", next <= LINE);
+    if (next === target) return;
+    const from = rows.getAnimations().length
+      ? rows.getBoundingClientRect().height
+      : target;
+    // auto → auto never starts a transition (the computed value did not
+    // change), so pin the old height for one style change, then let go.
+    rows.style.transition = "none";
+    rows.style.height = from + "px";
+    void rows.offsetHeight;
+    rows.style.transition = "";
+    rows.style.height = "";
+    target = next;
+    sample(from);
+  }
+  editor.addEventListener("input", sync);
+
+  const draft = "Can you explain why this box grows when my text wraps " +
+    "to a new line? And where should interpolate-size be set so the " +
+    "height can animate from one line to the next?";
+  let typing = 0;
+  async function type() {
+    const my = ++typing;
+    editor.textContent = "";
+    sync();
+    for (const ch of draft) {
+      if (my !== typing) return;
+      editor.textContent += ch;
+      sync();
+      await demo.wait(28);
+    }
+  }
+  document.getElementById("type").addEventListener("click", type);
+  document.getElementById("paste").addEventListener("click", () => {
+    typing++;
+    editor.textContent = draft;
+    sync();
+  });
+  document.getElementById("clear").addEventListener("click", () => {
+    typing++;
+    editor.textContent = "";
+    sync();
+  });
+  setTimeout(type, 600);
+
+  demo.readout(() => {
+    const cs = getComputedStyle(rows);
+    const h = (el) => Math.round(el.getBoundingClientRect().height);
+    const kind = rows.classList.contains("single-line") ? "single-line" : "multi-line";
+    return `composer ${h(composer)}px · rows ${h(rows)}px · ${kind}\n` +
+      `.rows inherits interpolate-size: ${cs.interpolateSize}` +
+      ` · transition ${cs.transitionDuration}\n` +
+      `last change, every 40 ms: ${samples.join(" → ") || "none yet"} px`;
+  });
+</script>
+</body>
+</html>

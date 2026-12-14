@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Label handoff · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  #stage .app-main { overflow: hidden; }
+  .labels { display: grid; gap: 26px; justify-items: start; margin: 28px 0 0 44px; }
+  .slot { position: relative; display: inline-block; white-space: nowrap; color: var(--dim); }
+  .slot.big { font: 500 44px/1.3 var(--sans); letter-spacing: -0.01em; }
+  .slot.small { font-size: 15px; line-height: 1.4; }
+  .slot .handoff { vertical-align: top; }
+  /* The box (pink, its mask as a tint) and the text (blue), where they really are */
+  .ghost, .ghost-text {
+    display: none; position: absolute; left: 0; width: calc(100% + 1em);
+    border-radius: 10px; pointer-events: none;
+    animation: handoff 1s linear both;
+  }
+  .ghost {
+    --handoff-offset: -108%;
+    top: -12px; bottom: -12px;
+    border: 2px solid var(--pink);
+    background: linear-gradient(90deg, #e8617c26 calc(100% - 1em), #e8617c00);
+  }
+  .ghost-text { --handoff-offset: 0%; top: -5px; bottom: -5px; border: 2px solid var(--blue); }
+  .key-off .ghost-text { --handoff-offset: -216%; }
+  .show-outlines .ghost, .show-outlines .ghost-text { display: block; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  .handoff { /* .ZVNLcQH9 */
+    --handoff-offset: -108%;
+    overflow: hidden;
+    margin-right: -1em;
+    mask-image: linear-gradient(90deg,
+      #000 calc(100% - 1em), #0000);
+  }
+  .handoff > .text { /* .YYrCRbkR */
+    border-right: 1em solid #0000;
+  }
+  /* in the app, display comes from utility classes */
+  .handoff, .handoff > .text {
+    display: inline-block;
+    animation: handoff 1s linear both;
+  }
+
+  @keyframes handoff {
+    0% { transform:
+      translateX(var(--handoff-offset)) }
+    74%, to { transform: translate(0) }
+  }
+</style>
+<style id="key-on">
+  .handoff > .text { --handoff-offset: 108%; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">02 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>Label handoff: one <code>@keyframes</code>, the sign flipped by a variable</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="chat-bubble">Find CSS news</div>
+          <div class="labels">
+            <span class="slot big" id="big"><span class="handoff"><span class="text">Searching the web</span></span><span class="ghost" aria-hidden="true"></span><span class="ghost-text" aria-hidden="true"></span></span>
+            <span class="slot small"><span class="handoff"><span class="text">Searching the web</span></span></span>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Text flips the sign</button>
+        <button type="button" id="swap">Swap label</button>
+        <button type="button" class="opt" id="auto" aria-pressed="true">Auto swap</button>
+        <button type="button" class="opt" id="show-outlines" aria-pressed="false">Outlines</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>This is trick 01 used to swap one label for the next. The <strong>box</strong> comes in from the left and the <strong>text</strong> inside it moves right by the same amount. The text stays in place and is revealed from left to right, with a soft edge.</p>
+    <ul>
+      <li>One <code>@keyframes</code> for both layers. <code>--handoff-offset</code> is −108% on the box and +108% on the text. Custom properties inherit, so the text has to declare its own value; without it, it takes the box's −108%.</li>
+      <li>The text has a transparent 1em right border and the box has <code>margin-right: -1em</code>. The border makes room for the soft part of the mask (the last 1em), and the negative margin gives that room back to the layout.</li>
+      <li>The animation ends at 74% of its time (0.74 s) and holds at 0 until the end.</li>
+      <li>Turn off <em>Text flips the sign</em>: the text's line is commented out, so it inherits −108% and moves with the box instead of against it. The new label slides in from the left like an ordinary slide, and the readout's sum is no longer zero.</li>
+      <li><em>Outlines</em> draws the box in pink, with its mask as a tint, and the text in blue where it really is. With the switch on, the blue box never moves.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <ul>
+      <li>Both elements get <code>display: inline-block</code>, because <code>transform</code> does not apply to inline elements. In the app this probably comes from utility classes, which the script doesn't show.</li>
+      <li>The old label disappears at once and the new one comes in. The CSS doesn't say what the app does with the old one.</li>
+      <li>The label changes by itself every 2.2 s (<em>Auto swap</em>) so there is time to look. In the app each label runs the animation once, when it appears.</li>
+      <li>Class names are shortened; the real hashed names are in the comments.</li>
+    </ul>
+    <h2>Checked here</h2>
+    <p>It works as the script describes (it was only read in the CSS). Both layers use the same <code>@keyframes</code>: <code>--handoff-offset</code> is −108% on the box and 108% on the text, and the two offsets added up to 0 px at 0, 200, 370 and 600 ms. From 740 ms on, both stay at 0. It needed <code>display: inline-block</code>, which the script's excerpt doesn't show.</p>
+  </section>
+
+  <nav class="pager"><a href="01-thinking-shimmer.html">← 01 · The “Thinking” shimmer</a><a href="03-marker-fade.html">03 · ::marker fade →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const labels = ["Searching the web", "Reading sources", "Comparing results"];
+  let index = 0;
+  let auto = true;
+  const stage = document.getElementById("stage");
+
+  // A new label is a new element, so its animation starts again from 0%.
+  function swap() {
+    index = (index + 1) % labels.length;
+    for (const slot of document.querySelectorAll(".slot")) {
+      const old = slot.querySelector(".handoff");
+      const fresh = old.cloneNode(true);
+      fresh.querySelector(".text").textContent = labels[index];
+      old.replaceWith(fresh);
+      slot.querySelectorAll(".ghost, .ghost-text").forEach((g) => {
+        g.style.animation = "none";
+        void g.offsetWidth;
+        g.style.animation = "";
+      });
+    }
+  }
+  document.getElementById("swap").addEventListener("click", swap);
+
+  // Without its own value the text inherits -108%: the blue box then starts
+  // at -216% (box + text) and slides in. Restart both layers together.
+  demo.onToggle((v) => {
+    stage.classList.toggle("key-off", !v);
+    swap();
+  });
+
+  const autoBtn = document.getElementById("auto");
+  autoBtn.addEventListener("click", () => {
+    auto = !auto;
+    autoBtn.setAttribute("aria-pressed", String(auto));
+  });
+  (async () => {
+    for (;;) {
+      await demo.wait(2200);
+      if (auto) swap();
+    }
+  })();
+
+  const outlineBtn = document.getElementById("show-outlines");
+  outlineBtn.addEventListener("click", () => {
+    const v = outlineBtn.getAttribute("aria-pressed") !== "true";
+    outlineBtn.setAttribute("aria-pressed", String(v));
+    stage.classList.toggle("show-outlines", v);
+  });
+
+  demo.readout(() => {
+    const box = document.querySelector("#big .handoff");
+    const text = box.querySelector(".text");
+    const w = box.offsetWidth;
+    const a = (demo.tx(box) / w) * 100;
+    const b = (demo.tx(text) / w) * 100;
+    const v = (el) => getComputedStyle(el).getPropertyValue("--handoff-offset").trim();
+    const anim = box.getAnimations()[0];
+    const state = anim
+      ? `${anim.playState}, ${Math.round(anim.currentTime)} ms of 1000`
+      : "none";
+    return `box ${demo.fmt(a)}%   text ${b >= 0 ? "+" : ""}${demo.fmt(b)}%   sum ${demo.fmt(a + b)}%\n` +
+      `--handoff-offset: box ${v(box)} · text ${v(text)}\n` +
+      `animation handoff: ${state}`;
+  });
+</script>
+</body>
+</html>

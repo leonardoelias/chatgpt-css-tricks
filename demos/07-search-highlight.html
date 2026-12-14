@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Search highlight · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  /* A wider sidebar here, to hold the chat search */
+  .app-side { width: 118px; padding-left: 12px; }
+  .app-side .search {
+    flex: none; display: flex; align-items: center; gap: 6px; width: max-content;
+    height: 32px; margin: -12px 0 2px; padding: 0 13px 0 10px; border-radius: 16px;
+    background: var(--field); font-size: 13.5px;
+  }
+  .app-side .search svg { flex: none; width: 14px; height: 14px; }
+  .app-side i { margin-left: 8px; }
+  .app-side i:nth-child(7) { width: 60px; }
+  .answer { margin: 6px 0 0; font-size: 23px; line-height: 1.5; letter-spacing: -0.01em; }
+  /* The plot of --hl-bg over the 4.5 s run */
+  .plot { display: block; width: 100%; height: 112px; margin-top: 8px; overflow: visible; }
+  .plot .axis { stroke: rgba(0, 0, 0, 0.14); stroke-width: 1.5; }
+  .plot .run { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; transition: opacity .3s; }
+  .plot .on { stroke: var(--blue); }
+  .plot .off { stroke: var(--pink); }
+  .plot .head { transition: opacity .2s; }
+  .plot .key { fill: var(--window); stroke: var(--text); stroke-width: 1.75; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="key-on">
+  @property --hl-bg {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+  @property --hl-glow {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+</style>
+<style id="demo-css">
+  :root { --accent: #4aa8f8; } /* the app: --yellow-400 */
+
+  .found { /* .x7OnzPCI */
+    animation: hl-fade 4.5s ease-out both;
+  }
+  .found::highlight(chatgpt-search-result) {
+    background-color: color-mix(in srgb,
+      var(--accent) calc(var(--hl-bg) * 100%),
+      transparent);
+    text-shadow: 0 0 .3em color-mix(in srgb,
+      var(--accent) calc(var(--hl-glow) * 100%),
+      transparent);
+    color: inherit;
+  }
+
+  /* --hl-*: short for --chatgpt-search-highlight-*-alpha */
+  @keyframes hl-fade {
+    0%  { --hl-bg: .52; --hl-glow: .42 }
+    55% { --hl-bg: .24; --hl-glow: .22 }
+    to  { --hl-bg: 0;   --hl-glow: 0 }
+  }
+</style>
+</head>
+<body data-key-first>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">07 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>Search highlight that fades inside <code>::highlight()</code></h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side">
+          <span class="search"><svg viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20"/></svg>anchor</span>
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="app-main">
+          <div class="chat-bubble">How do I pin a popover to a button?</div>
+          <p class="answer" id="msg">Give the button an anchor name and tie the popover to it. When the page scrolls, the popover moves with its <span id="inner">anchor</span>.</p>
+          <svg class="plot" id="plot" aria-hidden="true">
+            <line class="axis" id="axis"/>
+            <path class="run on" id="run-on"/>
+            <path class="run off" id="run-off"/>
+            <circle class="head" id="head" r="4.5"/>
+            <circle class="key" r="4.5"/><circle class="key" r="4.5"/><circle class="key" r="4.5"/>
+          </svg>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>@property</button>
+        <button type="button" id="find">Search again</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>When you open a chat from ChatGPT's chat search, the words you searched for light up and fade out. <code>::highlight()</code> (the Custom Highlight API) paints ranges of text without wrapping them in elements: a script registers the ranges with <code>CSS.highlights.set("chatgpt-search-result", new Highlight(...ranges))</code> and the CSS picks the color. But the pseudo-element cannot take an <code>animation</code>.</p>
+    <p>So ChatGPT animates two numbers registered with <code>@property</code> on the message element (<code>.found</code>). The highlight reads them inside <code>color-mix()</code>, and the color and the glow fade out over 4.5 s.</p>
+    <ul>
+      <li>The plot under the answer draws <code>--hl-bg</code> as the browser computes it, against the animation's time: blue with the numbers registered, pink without. The three rings are the keyframes (0%, 55% and <code>to</code>). The last run of the other kind stays as a faint line.</li>
+      <li>The second match sits inside a plain <code>&lt;span&gt;</code>, and its highlight fades too: a child's <code>::highlight()</code> inherits from its parent's <code>::highlight()</code>. Switching to <code>inherits: false</code> changed nothing in this structure. In the app, <code>inherits: true</code> is probably there for another case, such as a <code>::highlight()</code> rule on an inner element that reads the variable.</li>
+      <li>Turn off <em>@property</em>: the variables become plain tokens, which do not interpolate. The highlight stays at 52% until 0.85 s, drops to 24%, and goes to zero at 3.17 s. Those are two steps: each keyframe interval flips to its end value when the <code>ease-out</code> curve reaches the halfway point.</li>
+      <li>The app mixes Tailwind's yellow (<code>--yellow-400</code>, <code>oklch(85.2% .199 91.936)</code>). The demo uses blue, as in the video.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>The variable names are shortened: the real ones are <code>--chatgpt-search-highlight-bg-alpha</code> and <code>--chatgpt-search-highlight-glow-alpha</code>. Yellow is replaced with <code>--accent</code> (blue). The search, the question and the answer are made up. In the app the animation runs once when the chat opens; here <em>Search again</em> and the switch restart it.</p>
+    <h2>Checked here</h2>
+    <p>It works. The computed style of the <code>::highlight()</code> follows the animation (background alpha 0.52, 0.42, 0.33, 0.24 and 0 at 0, 0.6, 1.2, 2.475 and 4.5 s), and screenshots show the color fading while the animation runs. Two details differ from the first notes: without <code>@property</code> the highlight does not jump straight to zero, it drops in two steps (0.52 until 0.85 s, 0.24 until 3.17 s, then 0); and <code>inherits: true</code> made no difference in this structure.</p>
+  </section>
+
+  <nav class="pager"><a href="06-sidebar-fade.html">← 06 · Sidebar fade</a><a href="08-anchored-preview.html">08 · Anchored preview →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const msg = document.getElementById("msg");
+  const inner = document.getElementById("inner");
+  const WORD = "anchor";
+  const DURATION = 4500;
+  const supported = !!(window.CSS && CSS.highlights);
+
+  // Runs of --hl-bg, as [ms, value], one per mode: registered (true) or not.
+  const runs = { true: [], false: [] };
+  let mode = true;
+
+  function find() {
+    mode = demo.keyOn;
+    runs[mode] = [];
+    if (!supported) return;
+    const ranges = [];
+    const walker = document.createTreeWalker(msg, NodeFilter.SHOW_TEXT);
+    for (let node; (node = walker.nextNode());) {
+      const text = node.data.toLowerCase();
+      for (let i = text.indexOf(WORD); i !== -1; i = text.indexOf(WORD, i + 1)) {
+        const r = new Range();
+        r.setStart(node, i);
+        r.setEnd(node, i + WORD.length);
+        ranges.push(r);
+      }
+    }
+    CSS.highlights.set("chatgpt-search-result", new Highlight(...ranges));
+    // The animation runs on the message, not on the highlight.
+    demo.restart(msg, "found");
+  }
+  document.getElementById("find").addEventListener("click", find);
+  demo.onToggle(find);
+  find();
+
+  const anim = () => msg.getAnimations().find((a) => a.animationName === "hl-fade");
+  const value = (name) => parseFloat(getComputedStyle(msg).getPropertyValue(name));
+
+  // The plot: 4.5 s across, 0 to 0.6 up.
+  const plot = document.getElementById("plot");
+  const $ = (id) => document.getElementById(id);
+  const MAX = 0.6;
+  const KEYS = [[0, 0.52], [0.55, 0.24], [1, 0]];
+  (function draw() {
+    const a = anim();
+    if (a && a.currentTime != null) {
+      const run = runs[mode];
+      const t = Math.min(a.currentTime, DURATION);
+      if (!run.length || t > run[run.length - 1][0]) run.push([t, value("--hl-bg")]);
+    }
+    const w = plot.clientWidth;
+    const h = plot.clientHeight;
+    const x = (t) => (t / DURATION) * w;
+    const y = (v) => h - (v / MAX) * h;
+    // Registered values are joined with lines; plain tokens hold until they flip.
+    const path = (run, steps) =>
+      run.map(([t, v], i) =>
+        (i ? (steps ? `L${x(t).toFixed(1)} ${y(run[i - 1][1]).toFixed(1)}` : "") + "L" : "M") +
+        `${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+    $("run-on").setAttribute("d", path(runs.true, false));
+    $("run-off").setAttribute("d", path(runs.false, true));
+    $("run-on").style.opacity = mode ? 1 : 0.3;
+    $("run-off").style.opacity = mode ? 0.3 : 1;
+    const run = runs[mode];
+    const last = run[run.length - 1];
+    const head = $("head");
+    head.style.fill = mode ? "var(--blue)" : "var(--pink)";
+    head.style.opacity = last && last[0] < DURATION ? 1 : 0;
+    if (last) {
+      head.setAttribute("cx", x(last[0]));
+      head.setAttribute("cy", y(last[1]));
+    }
+    Object.entries({ x1: 0, x2: w, y1: h, y2: h }).forEach(([k, v]) => $("axis").setAttribute(k, v));
+    plot.querySelectorAll(".key").forEach((c, i) => {
+      c.setAttribute("cx", KEYS[i][0] * w);
+      c.setAttribute("cy", y(KEYS[i][1]));
+    });
+    requestAnimationFrame(draw);
+  })();
+
+  demo.readout(() => {
+    if (!supported)
+      return "This browser has no CSS.highlights (Custom Highlight API):\nthe words would need a <mark> element instead.";
+    const cs = getComputedStyle(msg);
+    const a = anim();
+    const bg = getComputedStyle(inner, "::highlight(chatgpt-search-result)").backgroundColor;
+    const alpha = bg.match(/[\/,]\s*([\d.]+)\)$/)?.[1] ?? "1";
+    return `--hl-bg ${cs.getPropertyValue("--hl-bg").trim() || "–"}   --hl-glow ${cs.getPropertyValue("--hl-glow").trim() || "–"}   (on .found)\n` +
+      `::highlight background alpha ${(+alpha).toFixed(2)}   (the word inside the <span>)\n` +
+      `hl-fade ${a ? Math.round(a.currentTime) + " / 4500 ms, " + a.playState : "not running"}`;
+  });
+</script>
+</body>
+</html>

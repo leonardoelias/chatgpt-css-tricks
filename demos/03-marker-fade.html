@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · ::marker fade · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .answer { font-size: 17px; line-height: 1.5; }
+  .answer p { margin: 4px 0 10px; }
+  .answer ol { margin: 0; padding-left: 30px; }
+  .answer li { position: relative; margin: 0 0 10px; padding-left: 4px; white-space: nowrap; }
+  .answer code {
+    font: 14px var(--mono);
+    background: var(--field);
+    border-radius: 6px;
+    padding: 2px 7px;
+    margin-right: 2px;
+  }
+  /* A pink box over the number of the item that is still arriving */
+  .mark-guide {
+    display: none; position: absolute; right: calc(100% + 1px); top: -1px; bottom: -1px;
+    width: 1.55em; border: 2px solid var(--pink); border-radius: 7px; pointer-events: none;
+  }
+  .show-outlines li:has([data-d-stream-run]) > .mark-guide { display: block; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  /* li is [data-d-component=list-item] in the app */
+  li:has([data-d-stream-run])::marker {
+    animation: .11s ease-out
+      backwards marker-in;
+  }
+</style>
+<style id="key-on">
+  @keyframes marker-in {
+    0% { color: #0000 }
+  }
+</style>
+<style id="key-off">
+  @keyframes marker-in {
+    0% { opacity: 0 } /* ::marker ignores opacity */
+  }
+</style>
+<script>document.getElementById("key-off").disabled = true;</script>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">03 / 12</span>
+    <span class="status">Seen live on chatgpt.com</span>
+    <h1><code>::marker</code> fades in by animating <code>color</code></h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="chat-bubble">List 5 modern CSS properties</div>
+          <div class="answer">
+            <p>Here are five:</p>
+            <ol id="list"></ol>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Fade with color</button>
+        <button type="button" id="again">Stream again</button>
+        <button type="button" class="opt" id="show-outlines" aria-pressed="true">Outlines</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p><code>::marker</code> accepts only a few properties. <code>opacity</code> is not one of them, but <code>color</code> is, and so is <code>animation</code>. So the number starts transparent (<code>#0000</code>) and goes back to its normal color in 0.11 s. The <code>@keyframes</code> has only <code>0%</code>: the end is the color the marker already has.</p>
+    <ul>
+      <li><code>:has([data-d-stream-run])</code> limits the animation to the item that is still arriving. When the item is done, the attribute goes away and the rule stops matching.</li>
+      <li><code>backwards</code> applies the <code>0%</code> keyframe from the very first frame, so the number never shows at full color before the fade.</li>
+      <li>Turn off <em>Fade with color</em>: the <code>@keyframes</code> uses <code>opacity: 0</code> instead. The animation still exists (the readout lists it), but the number shows up at once, because <code>::marker</code> ignores <code>opacity</code>.</li>
+      <li>Use 0.1× to see the fade: 0.11 s becomes 1.1 s.</li>
+      <li><em>Outlines</em> draws a pink box around the number of the item that is arriving, the one the rule matches.</li>
+      <li>The app's custom markers (<code>[data-d-marker]</code>) use <code>opacity</code>, because they are real elements. An older approach in the same stylesheet covers the marker with a <code>::before</code> in the background color and animates that <code>::before</code>.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>The list item is <code>[data-d-component=list-item]</code> in the app; here it is a plain <code>li</code>. The text arrives word by word and the list starts over by itself.</p>
+    <h2>Checked here</h2>
+    <p>It works as the script describes. The new item's <code>::marker</code> gets the <code>marker-in</code> animation (0.11 s): the alpha of its color goes through 0, 0.41, 0.69, 0.89 and 1 at 0, 30, 55, 80 and 110 ms. With <code>opacity</code> instead of <code>color</code>, the animation is still listed in <code>getAnimations()</code>, but the color stays fixed and the opacity stays 1.</p>
+  </section>
+
+  <nav class="pager"><a href="02-label-handoff.html">← 02 · Label handoff</a><a href="04-typing-dots.html">04 · Typing dots →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const items = [
+    ["aspect-ratio", "keeps proportions"],
+    ["gap", "space between items"],
+    ["container-type", "query containers"],
+    ["text-wrap", "balanced headings"],
+    ["accent-color", "tints form controls"],
+  ];
+  const list = document.getElementById("list");
+  const stage = document.getElementById("stage");
+  let run = 0;
+
+  async function stream() {
+    const my = ++run;
+    list.textContent = "";
+    for (const [prop, words] of items) {
+      if (my !== run) return;
+      const li = document.createElement("li");
+      const guide = document.createElement("span");
+      guide.className = "mark-guide";
+      guide.setAttribute("aria-hidden", "true");
+      const span = document.createElement("span");
+      span.dataset.dStreamRun = ""; // this item is still arriving
+      const code = document.createElement("code");
+      code.textContent = prop;
+      span.append(code);
+      li.append(guide, span);
+      list.append(li);
+      for (const word of ["—", ...words.split(" ")]) {
+        await demo.wait(60);
+        if (my !== run) return;
+        span.append(" " + word);
+      }
+      await demo.wait(200);
+      delete span.dataset.dStreamRun; // done: :has() stops matching
+      await demo.wait(150);
+    }
+    await demo.wait(1800);
+    if (my === run) stream();
+  }
+  document.getElementById("again").addEventListener("click", stream);
+  demo.onToggle(stream);
+  stream();
+
+  const outlineBtn = document.getElementById("show-outlines");
+  stage.classList.add("show-outlines");
+  outlineBtn.addEventListener("click", () => {
+    const v = outlineBtn.getAttribute("aria-pressed") !== "true";
+    outlineBtn.setAttribute("aria-pressed", String(v));
+    stage.classList.toggle("show-outlines", v);
+  });
+
+  // The alpha of the newest marker's color, every frame while it animates.
+  const alpha = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    const parts = m ? m[1].split(/[,\s/]+/).filter(Boolean) : [];
+    return parts.length > 3 ? +parts[3] : 1;
+  };
+  let traced = null;
+  let trace = [];
+  let done = false;
+  let lastTrace = null;
+  (function sample() {
+    const li = list.lastElementChild;
+    const anim = document.getAnimations()
+      .find((a) => a.effect?.pseudoElement === "::marker" && a.effect.target === li);
+    if (li !== traced) {
+      if (trace.length) lastTrace = trace;
+      traced = li;
+      trace = [];
+      done = false;
+    }
+    // Every frame while it runs, plus the first frame after it ends.
+    if (li && !done && (anim || trace.length)) {
+      trace.push(alpha(getComputedStyle(li, "::marker").color));
+      if (!anim) done = true;
+    }
+    requestAnimationFrame(sample);
+  })();
+
+  demo.readout(() => {
+    const li = list.lastElementChild;
+    if (!li) return "waiting for the first item";
+    const m = getComputedStyle(li, "::marker");
+    const anims = document.getAnimations()
+      .filter((a) => a.effect?.pseudoElement === "::marker");
+    const shown = trace.length ? trace : lastTrace;
+    const fade = shown
+      ? `alpha ${shown[0].toFixed(2)} → ${shown.at(-1).toFixed(2)} over ${shown.length} frames`
+      : "not seen yet";
+    return `newest ::marker: color ${m.color} · opacity ${m.opacity}\n` +
+      `animations on ::marker: ${anims.map((a) => `${a.animationName} ${a.playState} ${Math.round(a.currentTime)} ms`).join(", ") || "none right now"}\n` +
+      `last fade: ${fade}`;
+  });
+</script>
+</body>
+</html>

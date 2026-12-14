@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 · One variable pauses · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .tabs { display: flex; gap: 4px; margin: 0 0 14px 6px; }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--dim);
+    font: 13px var(--sans);
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--window); color: var(--text); box-shadow: var(--raised); }
+  .tab:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .tab-icon { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .tab-icon.square { border-radius: 2.5px; }
+  .app { transition: opacity .25s; }
+  :root[data-document-hidden] .app { opacity: .45; }
+
+  .shimmer-host { display: grid; gap: 26px; justify-items: start; margin: 6px 0 0 14px; }
+  .loading-shimmer { background-size: 200% 100%; }
+  .thinking {
+    display: inline-block;
+    font: 500 34px/1.3 var(--sans);
+    letter-spacing: -0.01em;
+    color: transparent;
+    background-image: linear-gradient(90deg, var(--dim) 40%, var(--text) 50%, var(--dim) 60%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .skeleton {
+    width: 336px;
+    max-width: 100%;
+    height: 182px;
+    border-radius: 22px;
+    background-image: linear-gradient(90deg, var(--skeleton) 40%, var(--window) 50%, var(--skeleton) 60%);
+  }
+  @keyframes shimmer { from { background-position: 150% 0 } to { background-position: -50% 0 } }
+  .dots { display: flex; gap: 3px; zoom: 4; margin-top: 2px; }
+  .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text); }
+  .dot:nth-child(2) { animation-delay: .1s; }
+  .dot:nth-child(3) { animation-delay: .2s; }
+  @keyframes bounce {
+    0%, 10%, to { transform: translateY(0) }
+    25%  { animation-timing-function: steps(6, end); transform: translateY(1.2px) }
+    55%  { transform: translateY(-2px) }
+    70%  { transform: translateY(0) }
+  }
+  .pager code { font-family: var(--mono); font-size: 0.86em; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  .loading-shimmer {
+    animation: shimmer 2s steps(48, end) infinite;
+  }
+  .dot { /* .qgKugpg5 */
+    animation: bounce 1s steps(3, end) infinite;
+  }
+
+  :where(:root[data-document-hidden]) .shimmer-host {
+    --decorative-animation-play-state: paused;
+  }
+</style>
+<style id="key-on">
+  .loading-shimmer, .dot {
+    animation-play-state: var(
+      --decorative-animation-play-state, running);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">11 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>One variable pauses every decorative animation</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="tabs" role="tablist" aria-label="Browser tabs">
+        <button type="button" role="tab" class="tab" id="tab-chat" aria-selected="true"><span class="tab-icon"></span>New chat</button>
+        <button type="button" role="tab" class="tab" id="tab-docs" aria-selected="false"><span class="tab-icon square"></span>Docs</button>
+      </div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="chat-bubble">Summarize this page</div>
+          <div class="shimmer-host" id="host">
+            <span class="loading-shimmer thinking">Thinking</span>
+            <div class="loading-shimmer skeleton" aria-hidden="true"></div>
+            <div class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Loops read the variable</button>
+        <button type="button" class="opt" id="hide" aria-pressed="false">Tab hidden</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="html-line"></pre><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>Each looping animation reads its <code>animation-play-state</code> from a variable, with <code>running</code> as the fallback. When the tab is hidden, the app's JavaScript puts <code>data-document-hidden</code> on <code>&lt;html&gt;</code>, and a single rule sets the variable to <code>paused</code>. Shimmers, typing dots and dot grids stop together, and no component has to listen to <code>visibilitychange</code>.</p>
+    <ul>
+      <li>The variable is set on <code>.shimmer-host</code> and inherited by everything inside it.</li>
+      <li><code>:where()</code> keeps <code>:root[data-document-hidden]</code> out of the specificity, so the rule weighs no more than <code>.shimmer-host</code> alone and any component can override it.</li>
+      <li>Click the <em>Docs</em> tab or <em>Tab hidden</em>: the attribute shows up on <code>&lt;html&gt;</code> at the top of the code, and the five animations stop on the frame they are at. Click <em>New chat</em> and they carry on from the same point. The readout shows each one's <code>playState</code> and time.</li>
+      <li>It also works for real: switch to another browser tab and come back. The page sets the attribute on <code>visibilitychange</code>, as the app does.</li>
+      <li>Turn off <em>Loops read the variable</em>: the animations no longer read the variable and keep running with the attribute on.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>The shimmer is the older way from demo 01 (<code>.loading-shimmer</code> with <code>background-clip: text</code>), and the skeleton block uses the same class. The script doesn't give the gradient or the <code>shimmer</code> keyframes, so both are approximate; the timing is the real one. The dots are demo 04's. The tab strip and the dimmed window stand in for the browser. The old demo had a grid of 30 pulsing dots, made up for the demo; the skeleton block from the video replaces it.</p>
+    <h2>Checked here</h2>
+    <p>It works as the script describes. With <code>data-document-hidden</code> on <code>&lt;html&gt;</code>, the variable computes to <code>paused</code> on <code>.shimmer-host</code> and every animation inside reports <code>paused</code>, with its time stopped: the five here (two shimmers, three dots), and the 34 of the old demo (one shimmer, three dots, 30 grid dots). Without the key line they stay <code>running</code> with the attribute on.</p>
+  </section>
+
+  <nav class="pager"><a href="10-spring-linear.html">← 10 · Spring with <code>linear()</code></a><a href="12-code-wipe.html">12 · Code wipe →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const root = document.documentElement;
+  const host = document.getElementById("host");
+  const hideBtn = document.getElementById("hide");
+  const tabChat = document.getElementById("tab-chat");
+  const tabDocs = document.getElementById("tab-docs");
+  const htmlLine = document.getElementById("html-line");
+
+  // The <html> tag above the CSS, as in the video.
+  function printHtml(hidden) {
+    htmlLine.innerHTML =
+      '<span class="ln"><span class="t-u">&lt;</span><span class="t-s">html</span>' +
+      (hidden ? ' <span class="t-s">data-document-hidden</span>' : "") +
+      '<span class="t-u">&gt;</span></span><span class="gap"></span>';
+  }
+
+  function setHidden(v) {
+    root.toggleAttribute("data-document-hidden", v); // what the app's JavaScript does
+    hideBtn.setAttribute("aria-pressed", String(v));
+    tabChat.setAttribute("aria-selected", String(!v));
+    tabDocs.setAttribute("aria-selected", String(v));
+    printHtml(v);
+  }
+  printHtml(false);
+  hideBtn.addEventListener("click", () => setHidden(!root.hasAttribute("data-document-hidden")));
+  tabDocs.addEventListener("click", () => setHidden(true));
+  tabChat.addEventListener("click", () => setHidden(false));
+  // The real thing: switch to another tab and come back. Only on change, so
+  // the demo starts running.
+  document.addEventListener("visibilitychange", () => setHidden(document.hidden));
+
+  demo.readout(() => {
+    const by = {};
+    for (const a of host.getAnimations({ subtree: true })) (by[a.animationName] ??= []).push(a);
+    const v = getComputedStyle(host).getPropertyValue("--decorative-animation-play-state").trim();
+    const list = Object.entries(by).map(([name, anims]) => {
+      const states = [...new Set(anims.map((a) => a.playState))].join("/");
+      const dur = anims[0].effect.getTiming().duration;
+      const t = ((anims[0].currentTime % dur) / 1000).toFixed(2);
+      return `${name} ×${anims.length} ${states} at ${t} s`;
+    });
+    return `<html data-document-hidden>: ${root.hasAttribute("data-document-hidden") ? "yes" : "no"}\n` +
+      `--decorative-animation-play-state on .shimmer-host: ${v || "not set, so running"}\n` +
+      list.join(" · ");
+  });
+</script>
+</body>
+</html>

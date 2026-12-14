@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Typing dots · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .typing { display: grid; gap: 44px; justify-items: start; margin: 40px 0 0 48px; }
+  .big { position: relative; }
+  .big .dots { position: relative; zoom: 6; }
+  .dots { display: flex; gap: 3px; }
+  /* h-1 w-1 rounded-full in the app */
+  .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text); }
+  /* The dots' top edge at rest (pink), 1.2 px down and 2 px up (blue), at 6× */
+  .guide { display: none; position: absolute; left: -28px; right: -28px; height: 2px; }
+  .show-guides .guide { display: block; }
+  .guide.rest { top: -1px; background: var(--pink); }
+  .guide.down { top: calc(1.2px * 6 - 1px); background: #4aa8f880; }
+  .guide.up { top: calc(-2px * 6 - 1px); background: #4aa8f880; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  .dot:nth-child(2) { animation-delay: .1s; }
+  .dot:nth-child(3) { animation-delay: .2s; }
+</style>
+<style id="key-on">
+  .dot { /* .qgKugpg5 */
+    animation: bounce 1s steps(3, end) infinite;
+  }
+  @keyframes bounce {
+    0%, 10%, to { transform: translateY(0) }
+    25% {
+      animation-timing-function: steps(6, end);
+      transform: translateY(1.2px);
+    }
+    55% { transform: translateY(-2px) }
+    70% { transform: translateY(0) }
+  }
+</style>
+<style id="key-off">
+  .dot { /* .qgKugpg5 */
+    animation: bounce 1s linear infinite;
+  }
+  @keyframes bounce {
+    0%, 10%, to { transform: translateY(0) }
+    25% {
+      animation-timing-function: linear;
+      transform: translateY(1.2px);
+    }
+    55% { transform: translateY(-2px) }
+    70% { transform: translateY(0) }
+  }
+</style>
+<script>document.getElementById("key-off").disabled = true;</script>
+</head>
+<body data-key-first>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">04 / 12</span>
+    <span class="status">Seen live on chatgpt.com</span>
+    <h1>Typing dots that move in <code>steps()</code></h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app show-guides" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="chat-bubble">Tell me a CSS fact</div>
+          <div class="typing">
+            <div class="big">
+              <i class="guide up" aria-hidden="true"></i>
+              <i class="guide down" aria-hidden="true"></i>
+              <i class="guide rest" aria-hidden="true"></i>
+              <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            </div>
+            <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Steps timing</button>
+        <button type="button" class="opt" id="show-guides" aria-pressed="true">Guides</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>Each dot is 4 px and moves only 1.2 px down and 2 px up. The movement is in steps: <code>steps(3, end)</code> applies to each segment of the <code>@keyframes</code>, and the segment that starts at 25% switches to <code>steps(6, end)</code> with an <code>animation-timing-function</code> inside the keyframe itself. So the way up, from +1.2 px to −2 px, takes 6 steps and the other segments take 3.</p>
+    <ul>
+      <li>The 0.1 s delay between the dots makes the wave.</li>
+      <li>Turn off <em>Steps timing</em>: both timing functions become <code>linear</code> and the motion is smooth. Changing only the element's <code>steps(3, end)</code> would not be enough, because the 25% keyframe's own <code>steps(6, end)</code> would still step on the way up.</li>
+      <li>The readout counts how many different positions dot 1 goes through in one cycle: 12 with <code>steps()</code>, many more with <code>linear</code>.</li>
+      <li><em>Guides</em> draws the dots' top edge at rest in pink, and 1.2 px down and 2 px up in blue. At 6× they sit 7.2 px and 12 px from the pink line.</li>
+      <li>The small dots under the big ones are at actual size.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <ul>
+      <li>The big dots use <code>zoom: 6</code>, which scales the movement too. Their size and color come from utility classes in the app (<code>h-1 w-1 rounded-full</code>); here they are set in the page's layout CSS.</li>
+      <li>The real rule also reads <code>animation-play-state</code> from <code>--decorative-animation-play-state</code>, and a <code>:where(:root[data-document-hidden])</code> rule pauses the dots while the tab is hidden. That is trick 11, so it is left out here.</li>
+      <li>The class name is shortened; the real hashed name is in the comment.</li>
+    </ul>
+    <h2>Checked here</h2>
+    <p>It works as the script describes. Stepping dot 1 forward 1 ms at a time, it goes through 12 different positions, between −2 px and +1.2 px. With <code>linear</code> in both places there are 526. With <code>linear</code> only on the element there are 303, and the way up still goes through exactly 6. The delays are 0, 0.1 and 0.2 s.</p>
+  </section>
+
+  <nav class="pager"><a href="03-marker-fade.html">← 03 · ::marker fade</a><a href="05-composer-height.html">05 · Composer height →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const stage = document.getElementById("stage");
+  const dots = [...document.querySelectorAll("#dots .dot")];
+  const first = dots[0];
+
+  const guideBtn = document.getElementById("show-guides");
+  guideBtn.addEventListener("click", () => {
+    const v = guideBtn.getAttribute("aria-pressed") !== "true";
+    guideBtn.setAttribute("aria-pressed", String(v));
+    stage.classList.toggle("show-guides", v);
+  });
+
+  // Every position dot 1 took in the last cycle (1 s, longer in slow motion).
+  let seen = [];
+  const reset = () => (seen = []);
+  demo.onToggle(reset);
+  document.querySelectorAll(".speed button").forEach((b) => b.addEventListener("click", reset));
+  setInterval(() => {
+    const t = performance.now();
+    seen.push([t, demo.ty(first).toFixed(3)]);
+    while (seen.length && t - seen[0][0] > 1000 / demo.rate) seen.shift();
+  }, 8);
+
+  // The timing on the element and the one the 25% keyframe sets.
+  const timings = () => {
+    const anim = first.getAnimations()[0];
+    if (!anim) return "no animation";
+    const k = anim.effect.getKeyframes().find((f) => f.offset === 0.25);
+    return `${getComputedStyle(first).animationTimingFunction} on .dot, ` +
+      `${k ? k.easing : "?"} from 25%`;
+  };
+
+  demo.readout(() => {
+    const ys = dots.map((d, i) => `dot ${i + 1} ${demo.fmt(demo.ty(d), 2)}px`);
+    const distinct = [...new Set(seen.map((s) => s[1]))].map(Number).sort((a, b) => a - b);
+    return `translateY: ${ys.join(" · ")}\n` +
+      `timing: ${timings()}\n` +
+      `positions of dot 1 in the last cycle: ${distinct.length}` +
+      ` (${demo.fmt(distinct[0] ?? 0, 2)}px to ${demo.fmt(distinct.at(-1) ?? 0, 2)}px)`;
+  });
+</script>
+</body>
+</html>

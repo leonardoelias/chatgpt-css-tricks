@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Anchored preview · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  /* The chat column is the .preview; it clips the fixed overlay to the window */
+  .app-main.preview { padding: 0; clip-path: inset(0 round 0 28px 28px 0); }
+  .feed {
+    position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none;
+    display: flex; flex-direction: column; gap: 22px; padding: 26px 30px 120px;
+  }
+  .feed p { margin: 0 0 -8px; font-size: 15px; }
+  .art {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Crect width='400' height='300' fill='%23d6d6da'/%3E%3Ccircle cx='276' cy='104' r='40' fill='%23fafafa'/%3E%3Cellipse cx='320' cy='330' rx='230' ry='140' fill='%23b4b4ba'/%3E%3Cellipse cx='70' cy='345' rx='250' ry='130' fill='%2396969d'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  .thumb { flex: none; width: 192px; aspect-ratio: 4 / 3; border: 0; padding: 0; border-radius: 12px; cursor: zoom-in; }
+  .thumb:focus-visible, .card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .preview .chat-composer { position: absolute; left: 30px; right: 30px; bottom: 24px; z-index: 1; }
+  .preview .chat-composer::before {
+    content: ""; position: absolute; z-index: -1; inset: -44px -30px -24px;
+    background: linear-gradient(#fff0, var(--window) 36px);
+  }
+  /* The overlay has no paint of its own: the pink line shows its box (none at 0 × 0) */
+  .overlay { box-shadow: inset 0 0 0 2px var(--pink); border-radius: 12px; }
+  .scrim { position: absolute; inset: 0; z-index: 2; background: #ffffffe8; }
+  .lightbox { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+  .card {
+    width: 90%; aspect-ratio: 4 / 3; border: 0; padding: 0; border-radius: 28px;
+    box-shadow: var(--raised); cursor: zoom-out; pointer-events: auto;
+  }
+  /* Guides while the transition runs: the scope and the image pair, in blue */
+  .preview::view-transition { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 0 28px 28px 0; }
+  .preview::view-transition-image-pair(image-preview-card) { outline: 2px solid var(--blue); border-radius: 28px; }
+  /* Fallback, only if Element.startViewTransition is missing: a page-wide transition */
+  :root::view-transition-image-pair(image-preview-card) {
+    transform-origin: var(--image-preview-card-origin);
+    animation: zoom .4s cubic-bezier(.2, 0, 0, 1) both;
+  }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  .thumb { /* .vZA1VNeS */
+    anchor-name: --image-preview-thumbnail;
+  }
+  .overlay { /* .fEgti8sy */
+    position: fixed;
+    pointer-events: none;
+    left: anchor(left);
+    top: anchor(top);
+    width: anchor-size(width);
+    height: anchor-size(height);
+  }
+
+  .preview { /* .ylqTkRXT */
+    --image-zoom-duration: .4s; /* demo value */
+    /* guessed: the spring from demo 10 */
+    --ease-enter-snappy: var(--ease-spring-snappy);
+    --ease-spring-snappy: linear(0, .086, .2539, .428,
+      .5786, .698, .7879, .8534, .8998, .9323, .9546,
+      .9697, .98, .9868, .9913, .9943, .9963, .9976,
+      .9985, 1);
+  }
+  .card {
+    view-transition-name: image-preview-card;
+  }
+  .preview::view-transition-image-pair(image-preview-card) {
+    transform-origin: var(--image-preview-card-origin);
+    animation: zoom var(--image-zoom-duration)
+      var(--ease-enter-snappy) both;
+  }
+  @keyframes zoom {
+    0%  { transform: var(--image-preview-card-start, none) }
+    to  { transform: var(--image-preview-card-end, none) }
+  }
+</style>
+<style id="key-on">
+  .overlay {
+    position-anchor: --image-preview-thumbnail;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">08 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>An overlay pinned to a thumbnail with <code>anchor-size()</code>, and a view transition on one element</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main preview" id="preview">
+          <div class="feed" id="feed">
+            <div class="chat-lines"><i style="width: 84%"></i><i style="width: 92%"></i><i style="width: 58%"></i></div>
+            <div class="chat-bubble" id="ask">Draw a sunset over two hills</div>
+            <p>Here is a first version.</p>
+            <button type="button" class="thumb art" id="thumb" aria-label="Open the image"></button>
+            <div class="chat-bubble">Can the sun be a bit higher?</div>
+            <div class="chat-lines"><i style="width: 62%"></i><i style="width: 88%"></i><i style="width: 74%"></i><i style="width: 40%"></i></div>
+            <div class="chat-lines"><i style="width: 90%"></i><i style="width: 70%"></i><i style="width: 82%"></i><i style="width: 36%"></i></div>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+          <div class="overlay" id="overlay" aria-hidden="true"></div>
+          <div class="scrim" id="scrim" hidden></div>
+          <div class="lightbox"><button type="button" class="card art" id="card" aria-label="Close the image" hidden></button></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>position-anchor</button>
+        <button type="button" id="open">Open image</button>
+        <button type="button" id="scroll">Scroll the chat</button>
+        <button type="button" class="opt" id="vt" aria-pressed="true">View transition</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>Two tricks from the image preview in a chat.</p>
+    <p><strong>An overlay pinned to the thumbnail.</strong> The thumbnail gets an anchor name (<code>anchor-name</code>). A <code>position: fixed</code> layer uses that anchor for its position (<code>anchor(left)</code>, <code>anchor(top)</code>) and for its size (<code>anchor-size(width)</code>, <code>anchor-size(height)</code>). It always has the thumbnail's size and place, even while the chat scrolls, and no script measures anything.</p>
+    <ul>
+      <li>The pink line is the overlay's box. <em>Scroll the chat</em> and it stays on the thumbnail.</li>
+      <li>Turn off <em>position-anchor</em>: in Chrome, with no default anchor, <code>anchor()</code> and <code>anchor-size()</code> fall back to <code>auto</code>. The overlay's box becomes 0 × 0 and the pink line disappears. It does not stay where it was.</li>
+      <li>The overlay comes after the thumbnail in the DOM. An anchor has to be laid out before the element that uses it.</li>
+    </ul>
+    <p><strong>A view transition on one element.</strong> The <code>::view-transition-*</code> selectors hang off <code>.preview</code>, not <code>:root</code>. That is a view transition scoped to one element: it starts with <code>preview.startViewTransition()</code> (on the element, not on <code>document</code>), only the <code>.preview</code> area is captured, and the rest of the page keeps working during the animation.</p>
+    <ul>
+      <li>The start and the end of the zoom come from variables the script fills in. When the image opens, <code>--image-preview-card-start</code> gets the <code>translate()</code> and <code>scale()</code> that put the big card on top of the thumbnail; when it closes, the same transform goes into <code>--image-preview-card-end</code>.</li>
+      <li>While the transition runs, the scope (the chat column) and the image pair are outlined in blue.</li>
+      <li>Turn off <em>View transition</em> to see the image open at once.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>The CSS doesn't give the values of <code>--image-zoom-duration</code> and <code>--ease-enter-snappy</code>. The demo uses 0.4 s and the <code>linear()</code> spring from demo 10, which the same stylesheet uses in the preview's view transitions. The image is a drawing, and the card's radius is the thumbnail's divided by the start scale, so the snapshot lands on the thumbnail exactly. The chat column clips the fixed overlay (<code>clip-path</code>), so it never draws outside the window. One transition runs at a time: in one test, two clicks 150 ms apart made Chrome abort the transition with <code>InvalidStateError: … Prepaint layout check failed</code>, which could not be repeated later. In a browser without anchor positioning, a script keeps the overlay on the thumbnail instead.</p>
+    <h2>Checked here</h2>
+    <p>It works. <code>Element.prototype.startViewTransition</code> exists in Chrome 156. The transition's animations show up with target <code>#preview</code> and pseudo-element <code>::view-transition-image-pair(image-preview-card)</code>; the zoom starts at the exact box of the thumbnail (<code>matrix(0.396, 0, 0, 0.396, 3, 29)</code> in a 1440 × 900 window) and ends at <code>none</code>. The anchored overlay stayed on the thumbnail's box with the chat scrolled 0, 60 and 120 px. The duration and the curve are demo values.</p>
+  </section>
+
+  <nav class="pager"><a href="07-search-highlight.html">← 07 · Search highlight</a><a href="09-superellipse.html">09 · Superellipse →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const preview = document.getElementById("preview");
+  const feed = document.getElementById("feed");
+  const thumb = document.getElementById("thumb");
+  const card = document.getElementById("card");
+  const scrim = document.getElementById("scrim");
+  const overlay = document.getElementById("overlay");
+  const scoped = typeof Element.prototype.startViewTransition === "function";
+  const anchors = CSS.supports("anchor-name: --a");
+  let useVT = true;
+
+  // Start with the question near the top, like a chat scrolled to its end.
+  feed.scrollTop = document.getElementById("ask").offsetTop - 26;
+  const START = feed.scrollTop;
+
+  // The transform that puts the card's box onto the thumbnail's (origin: top left).
+  const onto = (from, to) =>
+    `translate(${from.left - to.left}px, ${from.top - to.top}px) ` +
+    `scale(${from.width / to.width}, ${from.height / to.height})`;
+  function setVars(start, end) {
+    for (const el of [preview, document.documentElement]) {
+      el.style.setProperty("--image-preview-card-origin", "0 0");
+      el.style.setProperty("--image-preview-card-start", start);
+      el.style.setProperty("--image-preview-card-end", end);
+    }
+  }
+  let busy = false;
+  function run(update) {
+    if (!useVT) return update();
+    if (busy) return; // one zoom at a time
+    busy = true;
+    const t = scoped ? preview.startViewTransition(update) : document.startViewTransition(update);
+    t.ready.catch(() => {});
+    t.updateCallbackDone.catch(() => {});
+    t.finished.catch(() => {}).finally(() => { busy = false; });
+  }
+  function open() {
+    if (!card.hidden || busy) return;
+    run(() => {
+      card.hidden = scrim.hidden = false;
+      const c = card.getBoundingClientRect();
+      const t = thumb.getBoundingClientRect();
+      card.style.borderRadius = 12 * (c.width / t.width) + "px";
+      setVars(onto(t, c), "none");
+    });
+  }
+  function close() {
+    if (card.hidden || busy) return;
+    setVars("none", onto(thumb.getBoundingClientRect(), card.getBoundingClientRect()));
+    run(() => { card.hidden = scrim.hidden = true; });
+  }
+  thumb.addEventListener("click", open);
+  card.addEventListener("click", close);
+  scrim.addEventListener("click", close);
+  document.getElementById("open").addEventListener("click", () => (card.hidden ? open() : close()));
+
+  // Down to the end, up to the top, back where it was.
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let glide = 0;
+  async function scrollTo(to, ms, id) {
+    const from = feed.scrollTop;
+    const t0 = performance.now();
+    while (id === glide) {
+      const t = Math.min(1, (performance.now() - t0) / (ms / demo.rate));
+      feed.scrollTop = from + (to - from) * ease(t);
+      if (t === 1) return;
+      await new Promise(requestAnimationFrame);
+    }
+  }
+  document.getElementById("scroll").addEventListener("click", async () => {
+    const id = ++glide;
+    const max = feed.scrollHeight - feed.clientHeight;
+    for (const to of [max, 0, START]) {
+      await scrollTo(to, 900, id);
+      if (id !== glide) return;
+      await demo.wait(250);
+    }
+  });
+  for (const type of ["wheel", "touchstart", "keydown"])
+    feed.addEventListener(type, () => glide++, { passive: true });
+
+  const vtBtn = document.getElementById("vt");
+  vtBtn.addEventListener("click", () => {
+    useVT = !useVT;
+    vtBtn.setAttribute("aria-pressed", String(useVT));
+  });
+
+  // Only where anchor positioning is missing: measure the thumbnail every frame.
+  if (!anchors) {
+    (function follow() {
+      if (demo.keyOn) {
+        const r = thumb.getBoundingClientRect();
+        Object.assign(overlay.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+      } else overlay.removeAttribute("style");
+      requestAnimationFrame(follow);
+    })();
+  }
+
+  const box = (r) => `x ${Math.round(r.left)}  y ${Math.round(r.top)}  ${Math.round(r.width)} × ${Math.round(r.height)}`;
+  demo.readout(() => {
+    const t = thumb.getBoundingClientRect();
+    const o = overlay.getBoundingClientRect();
+    const same = ["left", "top", "width", "height"].every((k) => Math.abs(t[k] - o[k]) < 1);
+    const zoom = document.getAnimations().find((a) => String(a.effect?.pseudoElement).includes("image-pair"));
+    const how = !useVT ? "off, the image opens at once"
+      : scoped ? "preview.startViewTransition(), scoped to .preview"
+      : "document.startViewTransition(), page-wide fallback";
+    return `thumbnail  ${box(t)}\n` +
+      `overlay    ${box(o)}   ${same ? "same box" : "not on the thumbnail"}` +
+      (anchors ? "" : "   (no anchor positioning here: a script measures)") + "\n" +
+      `view transition: ${how}\n` +
+      (zoom ? `${zoom.animationName} on ${zoom.effect.pseudoElement}: ${Math.round(zoom.currentTime)} / 400 ms` : "zoom: not running");
+  });
+</script>
+</body>
+</html>

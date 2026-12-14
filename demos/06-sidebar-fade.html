@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Sidebar fade · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .scene { position: relative; display: flex; align-items: flex-start; }
+  /* The sidebar on its own, as in the video */
+  .app.panel {
+    flex: none; width: 320px; height: 560px;
+    flex-direction: column; background: var(--sidebar);
+  }
+  .list { position: relative; flex: 1; min-height: 0; }
+  .under { position: absolute; inset: 0; background: var(--blue); opacity: 0; transition: opacity .2s; }
+  .sidebar-scroll {
+    position: absolute; inset: 0; overflow-y: auto; padding: 18px 0 8px;
+    background: var(--sidebar); scrollbar-width: none; outline: none;
+  }
+  .sidebar-scroll .row {
+    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 22px;
+    font-size: 14px; white-space: nowrap;
+  }
+  .sidebar-scroll .row.action { padding: 0 18px; }
+  .sidebar-scroll .row svg { flex: none; width: 20px; height: 20px; }
+  .sidebar-scroll .head {
+    display: flex; align-items: flex-end; height: 36px; padding: 0 22px 7px;
+    font-size: 13px; font-weight: 500; color: var(--dim);
+  }
+  .account { flex: none; display: flex; align-items: center; gap: 11px; height: 64px; padding: 0 18px 4px; }
+  .account i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--skeleton); }
+  .account b { width: 90px; height: 11px; border-radius: 6px; background: var(--skeleton); }
+  /* The bottom 24 px of the list, 5× taller: how much of the list each height erases */
+  .zoom {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    overflow: visible; pointer-events: none; opacity: 0; transition: opacity .2s;
+  }
+  .zoom .b { fill: none; stroke: var(--blue); }
+  .zoom .area { fill: #4aa8f840; }
+  .zoom .bg { fill: var(--window); }
+  .zoom circle { fill: var(--pink); stroke: var(--window); stroke-width: 1.5; }
+  .paint .under, .paint .zoom { opacity: 1; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  @property --bottom-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0;
+  }
+
+  .sidebar-scroll { /* .rc_94n2l */
+    mask-image: linear-gradient(to bottom,
+      #000      calc(100% - var(--bottom-fade)),
+      #000000f5 calc(100% - var(--bottom-fade) * .875),
+      #000000c7 calc(100% - var(--bottom-fade) * .7),
+      #00000038 calc(100% - var(--bottom-fade) * .3),
+      #0000000a calc(100% - var(--bottom-fade) * .125),
+      transparent);
+  }
+
+  @keyframes edge-fade {
+    0%, 1%  { --bottom-fade: 24px }
+    99%, to { --bottom-fade: 0 }
+  }
+</style>
+<style id="key-on">
+  .sidebar-scroll {
+    animation: edge-fade linear both;
+    animation-timeline: scroll(self y);
+    animation-range: calc(100% - 24px) 100%;
+  }
+</style>
+<style id="key-off">
+  .sidebar-scroll {
+    --bottom-fade: 24px; /* fixed: blind to the scroll */
+  }
+</style>
+<script>document.getElementById("key-off").disabled = true;</script>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">06 / 12</span>
+    <span class="status">Seen live on chatgpt.com</span>
+    <h1>Sidebar fade tied to the scroll position</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="scene" id="scene">
+        <div class="app panel" id="stage">
+          <div class="list">
+            <div class="under" aria-hidden="true"></div>
+            <div class="sidebar-scroll" id="scroller" tabindex="0" role="region" aria-label="Chats">
+              <div class="row action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 8.5-8.5Z"/></svg>New chat</div>
+              <div class="row action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20"/></svg>Search chats</div>
+              <div class="head">Today</div>
+              <div class="row">Weekend trip to the coast</div>
+              <div class="row">Fix a flaky unit test</div>
+              <div class="row">Pasta for two</div>
+              <div class="row">CSS mask gradients</div>
+              <div class="head">Yesterday</div>
+              <div class="row">Plan a birthday party</div>
+              <div class="row">Rename files in bulk</div>
+              <div class="row">Beginner workout plan</div>
+              <div class="row">Cover letter draft</div>
+              <div class="row">Sort a list in Python</div>
+              <div class="head">Previous 7 days</div>
+              <div class="row">Book recommendations</div>
+              <div class="row">Spanish basics</div>
+              <div class="row">Monthly budget sheet</div>
+              <div class="row">Small balcony garden</div>
+              <div class="row">Translate a menu</div>
+              <div class="row">Summarize an article</div>
+              <div class="row">Gift ideas for dad</div>
+            </div>
+          </div>
+          <div class="account" aria-hidden="true"><i></i><b></b></div>
+        </div>
+        <svg class="zoom" id="zoom" aria-hidden="true">
+          <defs><clipPath id="zoom-clip"><rect id="z-clip" rx="6"/></clipPath></defs>
+          <rect class="b" id="z-band" stroke-width="1.5"/>
+          <path class="b" id="z-lines" stroke-width="1.5"/>
+          <rect class="bg" id="z-bg" rx="6"/>
+          <g clip-path="url(#zoom-clip)">
+            <path class="area" id="z-area"/>
+            <path class="b" id="z-curve" stroke-width="2" stroke-linejoin="round"/>
+          </g>
+          <rect class="b" id="z-box" rx="6" stroke-width="2"/>
+          <g id="z-dots"><circle r="4"/><circle r="4"/><circle r="4"/><circle r="4"/><circle r="4"/><circle r="4"/></g>
+        </svg>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Scroll timeline</button>
+        <button type="button" id="auto">Scroll to the end</button>
+        <button type="button" class="opt" id="paint" aria-pressed="false">Show the fade</button>
+        <button type="button" class="opt" id="stops" aria-pressed="false">Two stops</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>At the bottom of the chat list in ChatGPT's sidebar there is a 24 px fade, made with <code>mask-image</code>. It goes away only in the last 24 px of scrolling, when there is nothing left to see. An animation tied to the list's own scroll position (<code>scroll(self y)</code>) does it, by animating the <code>--bottom-fade</code> variable from 24 px to 0.</p>
+    <ul>
+      <li><code>animation-range: calc(100% - 24px) 100%</code> fits the whole animation into the last 24 px of scrolling. Before that, <code>both</code> holds the first keyframe (24 px).</li>
+      <li>The variable needs <code>@property</code> with <code>syntax: "&lt;length&gt;"</code>. Without the registration it would not be interpolated.</li>
+      <li>The six stops, with alpha 100, 96, 78, 22, 4 and 0%, draw a soft curve instead of a straight ramp. Their positions are fractions of the variable itself, so the curve shrinks with it. <em>Two stops</em> deletes the four middle stops from the CSS to compare.</li>
+      <li><code>0%, 1%</code> and <code>99%, to</code> hold the values at both ends for a moment.</li>
+      <li><em>Show the fade</em> puts a blue layer behind the list: wherever the mask erases the list, the blue shows through. The box on the right is the bottom 24 px of the list, 5× taller, with how much of the list each height erases (none on the left, all of it on the right) and the stops as pink dots. It is drawn from the live value of <code>--bottom-fade</code>.</li>
+      <li>Turn off <em>Scroll timeline</em>: the fade stays at 24 px, and the last chat stays faded even at the end of the list.</li>
+      <li>The app's CSS also flips the horizontal version of the fade for right-to-left languages (<code>:lang(ar)</code>, <code>:lang(he)</code>) by switching <code>animation-direction</code>. That part is not in the demo.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p><code>.sidebar-scroll</code> stands for the hashed class in the comment. The chats are made up. <em>Scroll to the end</em> scrolls with a script, so the speed buttons slow the scroll down; the fade itself follows the scroll position, not the clock. <em>Two stops</em> rewrites the printed CSS.</p>
+    <h2>Checked here</h2>
+    <p>It works as described. <code>--bottom-fade</code> is 24 px at the top and in the middle of the list, and drops to 18.1, 12, 5.9 and 0 px with 18, 12, 6 and 0 px of scrolling left. The notes from chatgpt.com recorded 19.1 px “in the middle”; with this rule that value only shows up with about 19 px left to scroll.</p>
+  </section>
+
+  <nav class="pager"><a href="05-composer-height.html">← 05 · Composer height</a><a href="07-search-highlight.html">07 · Search highlight →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const scene = document.getElementById("scene");
+  const scroller = document.getElementById("scroller");
+  const css = document.getElementById("demo-css");
+  const SIX = css.textContent;
+  // The same CSS without the four middle stops: a straight ramp.
+  const TWO = SIX.split("\n").filter((l) => !/#000000(f5|c7|38|0a)/.test(l)).join("\n");
+
+  function toggle(id, fn) {
+    const b = document.getElementById(id);
+    b.addEventListener("click", () => {
+      const v = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(v));
+      fn(v);
+    });
+  }
+  toggle("paint", (v) => scene.classList.toggle("paint", v));
+  toggle("stops", (v) => {
+    css.textContent = v ? TWO : SIX;
+    demo.render();
+  });
+
+  // Back to the top, then down to the end, slowing over the last stretch.
+  const bezier = (x1, y1, x2, y2) => (x) => {
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 30; i++) {
+      t = (lo + hi) / 2;
+      const bx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t;
+      if (bx < x) lo = t; else hi = t;
+    }
+    return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
+  };
+  const down = bezier(0.5, 0, 0.1, 1);
+  let run = 0;
+  document.getElementById("auto").addEventListener("click", async () => {
+    const id = ++run;
+    scroller.scrollTop = 0;
+    await demo.wait(400);
+    if (id !== run) return;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    const dur = 2800 / demo.rate;
+    const t0 = performance.now();
+    (function step(now) {
+      if (id !== run) return;
+      const t = Math.min(1, (now - t0) / dur);
+      scroller.scrollTop = max * down(t);
+      if (t < 1) requestAnimationFrame(step);
+    })(t0);
+  });
+  for (const type of ["wheel", "touchstart", "keydown"])
+    scroller.addEventListener(type, () => run++, { passive: true });
+
+  // The enlarged band, from the live value of --bottom-fade.
+  const $ = (id) => document.getElementById(id);
+  const FADE = 24, ZW = 100, ZH = FADE * 5, GAP = 28;
+  // [fraction of --bottom-fade from the bottom, alpha]
+  const STOPS6 = [[1, 1], [0.875, 245 / 255], [0.7, 199 / 255], [0.3, 56 / 255], [0.125, 10 / 255], [0, 0]];
+  const STOPS2 = [STOPS6[0], STOPS6[5]];
+  const dots = [...$("z-dots").children];
+  const set = (el, a) => { for (const k in a) el.setAttribute(k, a[k]); };
+  const fade = () => parseFloat(getComputedStyle(scroller).getPropertyValue("--bottom-fade")) || 0;
+
+  (function draw() {
+    const s = scene.getBoundingClientRect();
+    const l = scroller.getBoundingClientRect();
+    const right = l.right - s.left;
+    const bottom = l.bottom - s.top;
+    const top = bottom - FADE;
+    const zx = right + GAP;
+    const zy = (top + bottom) / 2 - ZH / 2;
+    const f = fade();
+    const stops = css.textContent === SIX ? STOPS6 : STOPS2;
+    const X = (erased) => zx + erased * ZW;
+    const Y = (y) => zy + (y / FADE) * ZH;
+    const pts = stops.map(([k, a]) => [X(1 - a), Y(FADE - f * k)]);
+    const line = [[X(0), Y(0)], ...pts];
+    const d = (p) => p.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join("");
+    set($("z-band"), { x: l.left - s.left + 1, y: top, width: l.width - 2, height: FADE });
+    set($("z-lines"), { d: `M${right} ${top}L${zx} ${zy}M${right} ${bottom}L${zx} ${zy + ZH}` });
+    for (const id of ["z-clip", "z-bg", "z-box"]) set($(id), { x: zx, y: zy, width: ZW, height: ZH });
+    set($("z-area"), { d: d([...line, [X(0), Y(FADE)]]) + "Z" });
+    set($("z-curve"), { d: d(line) });
+    dots.forEach((c, i) => {
+      c.style.display = pts[i] ? "" : "none";
+      if (pts[i]) set(c, { cx: pts[i][0], cy: pts[i][1] });
+    });
+    requestAnimationFrame(draw);
+  })();
+
+  demo.readout(() => {
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    const left = max - scroller.scrollTop;
+    const anim = scroller.getAnimations()[0];
+    const p = anim?.effect.getComputedTiming().progress;
+    return `scrollTop ${Math.round(scroller.scrollTop)} / ${max}   ${demo.fmt(left, 0)} px left to scroll\n` +
+      `--bottom-fade ${demo.fmt(fade())}px   ` +
+      (anim
+        ? `edge-fade on scroll(self y), progress ${p == null ? "–" : Math.round(p * 100) + "%"}`
+        : "no animation, fixed value");
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 · Code wipe · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .answer { margin: 4px 0 -6px; font-size: 15px; line-height: 1.4; }
+  .code-block {
+    --codeblock-background-color: var(--field);
+    position: relative;
+    width: 220px;
+    border-radius: 16px;
+    background: var(--codeblock-background-color);
+    overflow: hidden;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 12px 0 14px;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .code-head svg { width: 14px; height: 14px; }
+  .code-body { min-height: 212px; padding: 4px 0 16px; font: 13.5px/24px var(--mono); }
+  .line { position: relative; padding: 0 14px; white-space: pre; }
+  .wipe { top: 0; bottom: 0; }
+  .strip-guide {
+    position: absolute;
+    z-index: 2;
+    display: none;
+    border: 2px solid var(--pink);
+    border-radius: 6px;
+    background: linear-gradient(90deg,
+      transparent 33.33%, #e8617c33 66.66%);
+    pointer-events: none;
+  }
+  .show-strip .strip-guide.on { display: block; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  .code-block { /* .kLml6wj5 */
+    --smoothing-background-color:
+      var(--codeblock-background-color);
+  }
+
+  .wipe { /* .MlyOu2fW */
+    position: absolute;
+    left: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+      transparent 0%, transparent 33.33%,
+      var(--smoothing-background-color) 66.66%,
+      var(--smoothing-background-color) 100%);
+    animation: wipe .5s linear forwards;
+  }
+
+  @keyframes wipe {
+    0% { transform: translate(-66%) }
+    to { transform: translate(0%) }
+  }
+</style>
+<style id="key-on">
+  .wipe {
+    width: 300%;
+  }
+</style>
+<style id="key-off">
+  .wipe {
+    width: 100%; /* hides a third at a time */
+  }
+</style>
+<script>document.getElementById("key-off").disabled = true;</script>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">12 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>Code that appears left to right, with a 300% gradient strip</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main" id="main">
+          <div class="chat-bubble">Write a CSS card</div>
+          <p class="answer">Here's a simple card:</p>
+          <div class="code-block" id="block">
+            <div class="code-head"><span>css</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></div>
+            <div class="code-body" id="body"></div>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+          <div class="strip-guide" id="guide" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Strip at 300% width</button>
+        <button type="button" id="stream">Stream again</button>
+        <button type="button" class="opt" id="outline" aria-pressed="false">Outline</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>Each new line gets a strip on top of it, three times as wide as the line. The strip is made of three thirds: transparent, a ramp from transparent to the block's background color, and that color solid. It starts at <code>translate(-66%)</code>, where the solid third covers the whole line, and moves to 0 in 0.5 s. The ramp crosses the line as a soft edge as wide as the block, so the code appears from left to right.</p>
+    <ul>
+      <li>The color comes from <code>--smoothing-background-color</code>, which the block ties to its own background color. That is why the strip can't be seen against the block.</li>
+      <li><em>Outline</em> draws the newest strip in pink across the window, so its 300% width and its path show. The real strip is clipped by the block.</li>
+      <li>Turn off <em>Strip at 300% width</em>: at 100%, the solid part covers only a third of the line at a time. The end of the line shows before the strip gets there, and at the end the solid part stays on the last third of the line, which never appears.</li>
+      <li>The starting offset is −66%, not −66.67%. That leaves 2% of the ramp over the start of the line, at 98% of the color or more, which can't be seen.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>In the app the strip sits over the chunk that just arrived. Here each line gets its own strip, a line arrives every 320 ms, and the block streams again in a loop. <code>top: 0</code> and <code>bottom: 0</code> on the strip are the demo's. Class names are shortened; the real hashed names are in the comments. The old demo showed the strip by shrinking the block and painting the strip itself pink; here the pink outline is drawn by the page on top of the window, as in the video.</p>
+    <h2>Checked here</h2>
+    <p>It works as the script describes. The strip is 300% of the line and moves from −198% to 0% of the line's width. Working out the coverage at the start, middle and end of the line: at 0 ms, 98 to 100%; at 250 ms, 0%, 49% and 99%; at 500 ms, everything shows. It can't be told from here whether the app still uses this path: in the script's test, the code block came in with a 0.14 s fade.</p>
+  </section>
+
+  <nav class="pager"><a href="11-pause-variable.html">← 11 · One variable pauses</a><span></span></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const CARD = [
+    ".card {",
+    "  display: grid;",
+    "  gap: 16px;",
+    "  padding: 24px;",
+    "  max-width: 40ch;",
+    "  background: #fff;",
+    "  line-height: 1.5;",
+    "}",
+  ];
+  const main = document.getElementById("main");
+  const body = document.getElementById("body");
+  const guide = document.getElementById("guide");
+  const outlineBtn = document.getElementById("outline");
+
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const tok = (cls, s) => `<span class="${cls}">${esc(s)}</span>`;
+  // Same colors as the code column: names in black, values grey, punctuation light.
+  function paint(text) {
+    const decl = text.match(/^(\s*)([\w-]+)(:)(\s*)(.*?)(;)$/);
+    if (decl) return decl[1] + tok("t-s", decl[2]) + tok("t-u", decl[3]) + decl[4] + tok("t-v", decl[5]) + tok("t-u", decl[6]);
+    return text.replace(/^(.*?)(\s*)([{}])$/, (_, a, b, c) => (a ? tok("t-s", a) : "") + b + tok("t-u", c));
+  }
+
+  let run = 0;
+  async function stream() {
+    const my = ++run;
+    body.textContent = "";
+    for (const text of CARD) {
+      if (my !== run) return;
+      const line = document.createElement("div");
+      line.className = "line";
+      line.innerHTML = `<span class="code">${paint(text)}</span><span class="wipe" aria-hidden="true"></span>`;
+      body.append(line);
+      await demo.wait(320);
+    }
+    await demo.wait(1600);
+    if (my === run) stream();
+  }
+  document.getElementById("stream").addEventListener("click", stream);
+  stream();
+
+  outlineBtn.addEventListener("click", () => {
+    const v = outlineBtn.getAttribute("aria-pressed") !== "true";
+    outlineBtn.setAttribute("aria-pressed", String(v));
+    main.classList.toggle("show-strip", v);
+  });
+
+  const newest = () => [...body.querySelectorAll(".wipe")].at(-1);
+
+  // The pink outline follows the newest strip, measured where it really is.
+  (function follow() {
+    const w = newest();
+    guide.classList.toggle("on", !!w);
+    if (w && main.classList.contains("show-strip")) {
+      const r = w.getBoundingClientRect();
+      const m = main.getBoundingClientRect();
+      Object.assign(guide.style, {
+        left: r.left - m.left + "px",
+        top: r.top - m.top + "px",
+        width: r.width + "px",
+        height: r.height + "px",
+      });
+    }
+    requestAnimationFrame(follow);
+  })();
+
+  demo.readout(() => {
+    const w = newest();
+    if (!w) return "waiting for the first line…";
+    const lineW = w.parentElement.offsetWidth;
+    const k = w.offsetWidth / lineW;
+    const tx = demo.tx(w);
+    const a = w.getAnimations()[0];
+    // Where the ramp (33.33% to 66.66% of the strip) sits, in line widths.
+    const from = tx / lineW + k / 3;
+    const to = tx / lineW + (2 * k) / 3;
+    const pct = (n) => Math.round(n * 100) + "%";
+    return `newest strip: ${Math.round(w.offsetWidth)} px, ${pct(k)} of the line, at ${demo.fmt((tx / w.offsetWidth) * 100)}% of itself\n` +
+      `ramp from ${pct(from)} to ${pct(to)} of the line, solid from ${pct(to)}\n` +
+      `wipe: ${a ? `${a.playState}, ${Math.round(a.currentTime)} ms of 500` : "finished"}`;
+  });
+</script>
+</body>
+</html>

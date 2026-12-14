@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Superellipse · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  /* A 110 × 100 button drawn 4× larger, so the corners can be compared */
+  .closeup { position: relative; flex: none; width: 110px; height: 100px; margin: auto; zoom: 4; }
+  .closeup > * { position: absolute; }
+  .button {
+    inset: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--text); color: var(--window);
+    font: 600 12.7px/1 var(--sans); letter-spacing: -0.02em;
+    transition: border-radius .35s ease-in-out, corner-shape .35s ease-in-out;
+  }
+  /* Outlines centered on the box's edge: X's squircle in blue, a plain 24 px corner in pink */
+  .card, .round { inset: -.25px; border: .5px solid; pointer-events: none; }
+  .card { border-color: var(--blue); opacity: 0; transition: opacity .2s; }
+  .round { border-color: var(--pink); border-radius: 24.25px; }
+  .guides { left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .guides .box { fill: none; stroke: var(--dim); stroke-width: .5; stroke-dasharray: 1 1; }
+  .guides .diag { stroke: var(--dim); stroke-width: .5; }
+  .guides .theory { fill: none; stroke: var(--dim); stroke-width: .35; opacity: 0; }
+  /* The 45° point of each corner */
+  .dot { width: 3px; height: 3px; border-radius: 50%; box-sizing: border-box; }
+  .dot.pink { background: var(--pink); }
+  .dot.ring { background: var(--window); border: .75px solid var(--text); }
+  .dot.blue { background: var(--blue); opacity: 0; transition: opacity .2s; }
+  .show-x .card, .show-x .dot.blue, .show-theory .theory { opacity: 1; }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  :root { --button-radius: 24px; } /* demo value */
+
+  .button[data-squircle] { /* .efjyNM24 */
+    corner-shape: superellipse(1.5);
+  }
+
+  /* X, for comparison */
+  .card {
+    border-radius: calc(24px * 1.8);
+    corner-shape: squircle;
+  }
+</style>
+<style id="key-on">
+  .button[data-squircle] {
+    border-radius: calc(var(--button-radius) * 1.25);
+  }
+</style>
+<style id="key-off">
+  .button[data-squircle] {
+    border-radius: var(--button-radius); /* 24px */
+  }
+</style>
+<script>document.getElementById("key-off").disabled = true;</script>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">09 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>Codex buttons: <code>superellipse(1.5)</code> with the radius ×1.25</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="closeup" id="closeup">
+            <div class="button" data-squircle id="btn">Run task</div>
+            <div class="card" aria-hidden="true"></div>
+            <div class="round" aria-hidden="true"></div>
+            <svg class="guides" width="110" height="100" aria-hidden="true">
+              <path class="box" d="M0 19.7V0H19.7"/>
+              <path class="diag" d="M0 0L12 12"/>
+              <path class="theory" id="theory"/>
+            </svg>
+            <span class="dot pink" id="dot-round"></span>
+            <span class="dot blue" id="dot-x"></span>
+            <span class="dot ring" id="dot-btn"></span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Radius ×1.25</button>
+        <button type="button" class="opt" id="shape" aria-pressed="true">Superellipse</button>
+        <button type="button" class="opt" id="x" aria-pressed="false">Compare with X</button>
+        <button type="button" class="opt" id="theory-btn" aria-pressed="false">Theory curve</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>A squarer corner looks smaller at the same radius. So when the Codex app swaps the round corner of its buttons for a <code>superellipse</code>, it raises the radius to make up for it: <code>superellipse(1.5)</code> with the radius ×1.25.</p>
+    <ul>
+      <li>X does the same with <code>squircle</code> (which is <code>superellipse(2)</code>) and the radius ×1.8. Codex picks <code>superellipse(1.5)</code>, halfway between round and squircle, with ×1.25.</li>
+      <li><strong>The math.</strong> The curve's exponent is 2<sup>K</sup>. At the middle of the corner (45°), the edge is <code>(1 − 2^(−1/2^K)) × radius</code> away from the box corner on each axis: 0.293 for round, 0.217 for <code>superellipse(1.5)</code> and 0.159 for the squircle. To match the round corner, the factors would be 1.35 and 1.84. X uses 1.8, nearly the same. Codex uses 1.25, so its corner sits a little tighter than the round one: 6.52 px against 7.03 px.</li>
+      <li>The button is drawn 4× larger. The pink outline is a plain round 24 px corner on the same box; the dots mark the 45° point of each corner (pink for round, the black ring for the button, blue for X).</li>
+      <li>Turn off <em>Radius ×1.25</em>: the button goes back to 24 px and its 45° point moves much closer to the box corner (5.22 px).</li>
+      <li>Turn off <em>Superellipse</em>: the <code>corner-shape</code> line is commented out, and the 30 px corner is round, looser than the 24 px one (8.79 px).</li>
+      <li><em>Theory curve</em> draws, in grey, the curve computed with the exponent 2<sup>K</sup> for the button's current radius and shape. If it lies on the button's edge, Chrome uses the same math.</li>
+    </ul>
+    <p>It only applies in the Codex desktop app. There, the root rule is <code>@supports (corner-shape: superellipse(1.5)) { :root[data-codex-window-type=electron] { … } }</code>, which also raises the tooltip radius with <code>--codex-corner-radius-scale</code>. On chatgpt.com, <code>--codex-corner-shape</code> is <code>round</code> and no button has <code>data-squircle</code>.</p>
+    <h2>Changed for the demo</h2>
+    <p>The CSS doesn't give the value of <code>--button-radius</code>; the demo uses 24 px so the numbers above match. <code>.button</code> stands for the hashed class in the comment, and <code>.card</code> for X's card. The close-up uses CSS <code>zoom: 4</code>, so the browser draws the real 24 and 30 px values. The radius and the shape ease over 0.35 s so the corner can be followed; the app changes them at once.</p>
+    <h2>Checked here</h2>
+    <p>It works as described. Measuring the edge by hit testing (<code>elementFromPoint</code> along the diagonal), the 45° point is at 0.212 × radius for <code>superellipse(1.5)</code>, 0.288 for round and 0.154 for the squircle; the theory gives 0.217, 0.293 and 0.159. The difference is the same half pixel in all three, from the way of measuring, and the theory curve lies on the edge. At real size, the Codex corner (30 px) passes a little closer to the box corner than the round 24 px one.</p>
+  </section>
+
+  <nav class="pager"><a href="08-anchored-preview.html">← 08 · Anchored preview</a><a href="10-spring-linear.html">10 · Spring with <code>linear()</code> →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const closeup = document.getElementById("closeup");
+  const btn = document.getElementById("btn");
+  const css = document.getElementById("demo-css");
+  const supported = CSS.supports("corner-shape", "superellipse(1.5)");
+
+  const SHAPE = "    corner-shape: superellipse(1.5);\n";
+  const ON = css.textContent;
+  const OFF = ON.replace(SHAPE, "    /* corner-shape: superellipse(1.5); */\n");
+
+  function toggle(id, fn) {
+    const b = document.getElementById(id);
+    b.addEventListener("click", () => {
+      const v = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(v));
+      fn(v);
+    });
+  }
+  toggle("shape", (v) => {
+    css.textContent = v ? ON : OFF;
+    demo.render();
+  });
+  toggle("x", (v) => closeup.classList.toggle("show-x", v));
+  toggle("theory-btn", (v) => closeup.classList.toggle("show-theory", v));
+
+  // A superellipse corner with exponent n = 2^K. At 45°, the curve is
+  // (1 − 2^(−1/n)) × radius away from the box corner on each axis.
+  const at45 = (r, K) => r * (1 - Math.pow(2, -1 / Math.pow(2, K)));
+  const KEYWORDS = { round: 1, squircle: 2, bevel: 0, scoop: -1, square: Infinity, notch: -Infinity };
+  const shapeOf = (el) => {
+    const v = getComputedStyle(el).getPropertyValue("corner-top-left-shape").trim() || "round";
+    const m = v.match(/superellipse\(([-\d.e]+)\)/);
+    return m ? +m[1] : (KEYWORDS[v] ?? 1);
+  };
+  const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius);
+  const place = (id, d) => {
+    const dot = document.getElementById(id);
+    dot.style.left = dot.style.top = d - 1.5 + "px";
+  };
+
+  place("dot-round", at45(24, 1));
+  place("dot-x", at45(24 * 1.8, 2));
+  (function draw() {
+    const r = radiusOf(btn);
+    const K = supported ? shapeOf(btn) : 1.5;
+    place("dot-btn", at45(r, K));
+    // The theory curve for the button's top-left corner.
+    const n = Math.pow(2, K);
+    const pts = [];
+    for (let i = 0; i <= 60; i++) {
+      const th = (i / 60) * Math.PI / 2;
+      pts.push([r - r * Math.pow(Math.cos(th), 2 / n), r - r * Math.pow(Math.sin(th), 2 / n)]);
+    }
+    document.getElementById("theory").setAttribute("d",
+      "M" + pts.map((p) => p.map((v) => v.toFixed(3)).join(" ")).join("L"));
+    requestAnimationFrame(draw);
+  })();
+
+  // Where the painted corner really is: walk the diagonal with
+  // elementFromPoint (hit testing follows the corner shape).
+  function measure(shape) {
+    const el = document.createElement("div");
+    el.style.cssText = "position:fixed;left:0;top:0;width:400px;height:400px;" +
+      "border-radius:100px;z-index:99999;corner-shape:" + shape;
+    document.body.append(el);
+    let lo = 0, hi = 100;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2;
+      document.elementFromPoint(m, m) === el ? (hi = m) : (lo = m);
+    }
+    el.remove();
+    return hi / 100;
+  }
+  const measured = supported
+    ? { round: measure("round"), se: measure("superellipse(1.5)"), sq: measure("squircle") }
+    : null;
+
+  demo.readout(() => {
+    const r = radiusOf(btn);
+    const shape = getComputedStyle(btn).getPropertyValue("corner-top-left-shape").trim();
+    const f = (n) => n.toFixed(3);
+    return `button: border-radius ${demo.fmt(r, 2)}px, corner-shape ${shape || "not supported here"}\n` +
+      `45° point from the box corner: round ${at45(24, 1).toFixed(2)}px · ` +
+      `button ${at45(r, supported ? shapeOf(btn) : 1).toFixed(2)}px · X ${at45(43.2, 2).toFixed(2)}px\n` +
+      (measured
+        ? `45° edge ÷ radius   round   superellipse(1.5)   squircle\n` +
+          `hit test, r 100px   ${f(measured.round)}   ${f(measured.se)}               ${f(measured.sq)}\n` +
+          `theory              0.293   0.217               0.159`
+        : "corner-shape is not supported here: every corner is drawn round.");
+  });
+</script>
+</body>
+</html>

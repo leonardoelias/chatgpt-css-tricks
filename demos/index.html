@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 CSS tricks from chatgpt.com · demos</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style>
+  .intro { max-width: 68ch; margin: 0 0 40px; color: var(--body); font-size: 16px; }
+  .intro code { font-family: var(--mono); font-size: 0.86em; background: var(--field); border-radius: 6px; padding: 1px 5px; }
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 40px 32px;
+  }
+  .grid a { display: block; text-decoration: none; color: inherit; }
+  .grid img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 16px;
+    background: var(--window);
+    box-shadow: var(--window-shadow);
+  }
+  .grid a:hover img { box-shadow: var(--raised); }
+  .grid a:focus-visible { outline: 2px solid var(--blue); outline-offset: 6px; border-radius: 18px; }
+  .meta { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; }
+  .meta .n { font: 13px var(--mono); color: var(--dim); }
+  .meta .t { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+  .meta .t code { font-family: var(--mono); font-size: 0.9em; font-weight: 500; }
+  .d { margin: 6px 0 0; color: var(--body); font-size: 14.5px; }
+  .d code { font-family: var(--mono); font-size: 0.88em; background: var(--field); border-radius: 5px; padding: 0 4px; }
+  .grid .status { margin-top: 8px; font-size: 12.5px; }
+  h2.small { margin: 72px 0 14px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .support { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 24px; font: 13px/1.7 var(--mono); color: var(--body); }
+  .support .y::before { content: "✓ "; color: var(--blue); }
+  .support .x::before { content: "✗ "; color: var(--pink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="https://github.com/leonardoelias/chatgpt-css-tricks">← Repository</a>
+    <h1>12 CSS tricks from chatgpt.com</h1>
+  </header>
+  <p class="intro">One page per trick, read in the CSS that chatgpt.com served on December 13, 2026. Each page runs the trick, prints its CSS next to it, and has a switch that turns the key line off so you can see what it does. Plain HTML and CSS: open any file in a browser, no build and no server.</p>
+
+  <ul class="grid">
+    <li><a href="01-thinking-shimmer.html"><img src="../media/01-thinking-shimmer.gif" alt="" loading="lazy"><div class="meta"><span class="n">01</span><span class="t">The “Thinking” shimmer</span></div><p class="d">A masked window moves right while a copy of the text moves left by the same amount, so only the bright band travels.</p><span class="status">Seen live</span></a></li>
+    <li><a href="02-label-handoff.html"><img src="../media/02-label-handoff.gif" alt="" loading="lazy"><div class="meta"><span class="n">02</span><span class="t">Label handoff</span></div><p class="d">One <code>@keyframes</code> on the box and on the text, with <code>--handoff-offset</code> at −108% and +108%: the new label is revealed in place.</p><span class="status read">Read in the CSS</span></a></li>
+    <li><a href="03-marker-fade.html"><img src="../media/03-marker-fade.gif" alt="" loading="lazy"><div class="meta"><span class="n">03</span><span class="t"><code>::marker</code> fade</span></div><p class="d"><code>::marker</code> ignores <code>opacity</code> but accepts <code>color</code>, so list numbers fade in from <code>#0000</code>.</p><span class="status">Seen live</span></a></li>
+    <li><a href="04-typing-dots.html"><img src="../media/04-typing-dots.gif" alt="" loading="lazy"><div class="meta"><span class="n">04</span><span class="t">Typing dots</span></div><p class="d">The dots move 1.2 px down and 2 px up in steps: <code>steps(3)</code> per segment, <code>steps(6)</code> on the way up.</p><span class="status">Seen live</span></a></li>
+    <li><a href="05-composer-height.html"><img src="../media/05-composer-height.gif" alt="" loading="lazy"><div class="meta"><span class="n">05</span><span class="t">Composer height</span></div><p class="d"><code>interpolate-size</code> is set once on the composer and inherited; <code>numeric-only</code> turns it back off for one line.</p><span class="status">Seen live</span></a></li>
+    <li><a href="06-sidebar-fade.html"><img src="../media/06-sidebar-fade.gif" alt="" loading="lazy"><div class="meta"><span class="n">06</span><span class="t">Sidebar fade</span></div><p class="d">A scroll-driven animation shrinks a 24 px mask fade to zero over the last 24 px of scrolling. Six stops make the curve.</p><span class="status">Seen live</span></a></li>
+    <li><a href="07-search-highlight.html"><img src="../media/07-search-highlight.gif" alt="" loading="lazy"><div class="meta"><span class="n">07</span><span class="t">Search highlight</span></div><p class="d">Two <code>@property</code> numbers animate on the message and <code>::highlight()</code> reads them. Unregistered, it drops in two steps.</p><span class="status read">Read in the CSS</span></a></li>
+    <li><a href="08-anchored-preview.html"><img src="../media/08-anchored-preview.gif" alt="" loading="lazy"><div class="meta"><span class="n">08</span><span class="t">Anchored preview</span></div><p class="d">A fixed overlay takes the thumbnail's box with <code>anchor()</code> and <code>anchor-size()</code>; the image opens with a view transition on one element.</p><span class="status read">Read in the CSS</span></a></li>
+    <li><a href="09-superellipse.html"><img src="../media/09-superellipse.gif" alt="" loading="lazy"><div class="meta"><span class="n">09</span><span class="t">Superellipse</span></div><p class="d">Codex uses <code>superellipse(1.5)</code> and raises the radius by 1.25 so the squarer corner doesn't look smaller.</p><span class="status read">Read in the CSS</span></a></li>
+    <li><a href="10-spring-linear.html"><img src="../media/10-spring-linear.gif" alt="" loading="lazy"><div class="meta"><span class="n">10</span><span class="t">Spring with <code>linear()</code></span></div><p class="d">Twenty evenly spaced points draw a spring that settles without bouncing, with no JavaScript.</p><span class="status read">Read in the CSS</span></a></li>
+    <li><a href="11-pause-variable.html"><img src="../media/11-pause-variable.gif" alt="" loading="lazy"><div class="meta"><span class="n">11</span><span class="t">One variable pauses</span></div><p class="d">Loops read <code>animation-play-state</code> from a variable; <code>data-document-hidden</code> on <code>&lt;html&gt;</code> sets it to paused.</p><span class="status read">Read in the CSS</span></a></li>
+    <li><a href="12-code-wipe.html"><img src="../media/12-code-wipe.gif" alt="" loading="lazy"><div class="meta"><span class="n">12</span><span class="t">Code wipe</span></div><p class="d">A strip three times the line's width, painted with the code background, slides right and reveals the code left to right.</p><span class="status read">Read in the CSS</span></a></li>
+  </ul>
+
+  <h2 class="small">What this browser supports</h2>
+  <div class="support" id="support"></div>
+</div>
+<script>
+  const s = (p, v) => CSS.supports(p, v);
+  const checks = [
+    ["mask-image", s("mask-image", "linear-gradient(#000, #0000)")],
+    ["interpolate-size: allow-keywords", s("interpolate-size", "allow-keywords")],
+    ["animation-timeline: scroll()", s("animation-timeline", "scroll(self y)")],
+    ["@property", typeof CSSPropertyRule === "function"],
+    ["CSS.highlights (::highlight)", !!(window.CSS && CSS.highlights)],
+    ["anchor-size()", s("width", "anchor-size(width)")],
+    ["Element.startViewTransition", typeof Element.prototype.startViewTransition === "function"],
+    ["corner-shape: superellipse(1.5)", s("corner-shape", "superellipse(1.5)")],
+    ["linear() easing", s("transition-timing-function", "linear(0, .5, 1)")],
+    [":has()", CSS.supports("selector(:has(a))")],
+  ];
+  document.getElementById("support").innerHTML = checks
+    .map(([name, ok]) => `<span class="${ok ? "y" : "x"}">${name}</span>`)
+    .join("");
+</script>
+</body>
+</html>

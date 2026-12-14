@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · The “Thinking” shimmer · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .label { font: 500 56px/1.3 var(--sans); letter-spacing: -0.01em; white-space: nowrap; }
+  .label.small { font-size: 15px; font-weight: 400; letter-spacing: 0; }
+  .labels { display: grid; gap: 22px; justify-items: start; margin-top: 12px; }
+  .copy { color: var(--text); }
+  .ghost, .ghost-copy {
+    display: none; position: absolute; inset: -6px auto -6px 0; width: 100%;
+    border-radius: 8px; pointer-events: none;
+  }
+  .ghost {
+    border: 2px solid var(--pink);
+    background: linear-gradient(90deg, #0000 0%, #e8617c33 20%, #e8617c33 30%, #0000 50%);
+    transform: translate(-50%);
+    animation: window 1s steps(48, end) infinite;
+  }
+  .ghost-copy { border: 2px solid var(--blue); }
+  .show-window .ghost, .show-window .ghost-copy { display: block; }
+  @keyframes copy-off { from { transform: translate(0) } to { transform: translate(175%) } }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  .label {
+    position: relative;
+    display: inline-block;
+    color: #8e8e93;
+  }
+
+  .window { /* .ICUAVHxh */
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    overflow: hidden;
+    transform: translate(-50%);
+    mask-image: linear-gradient(90deg,
+      #0000 0%, #000 20%, #000 30%, #0000 50%);
+    /* runs once in the app */
+    animation: window 1s steps(48, end) infinite;
+  }
+  .copy { /* .VcX29hwt: the same text, darker */
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    transform: translate(50%);
+  }
+
+  @keyframes window {
+    from { transform: translate(-50%) }
+    to   { transform: translate(125%) }
+  }
+  @keyframes copy {
+    from { transform: translate(50%) }
+    to   { transform: translate(-125%) }
+  }
+</style>
+<style id="key-on">
+  .copy { animation: copy 1s steps(48, end) infinite; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">01 / 12</span>
+    <span class="status">Seen live on chatgpt.com</span>
+    <h1>The “Thinking” shimmer: two copies moving in opposite directions</h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main">
+          <div class="chat-bubble">Show me a CSS example</div>
+          <div class="labels">
+            <span class="label" id="big">
+              <span class="text">Thinking</span>
+              <span class="window" aria-hidden="true"><span class="copy">Thinking</span></span>
+              <span class="ghost" aria-hidden="true"></span>
+              <span class="ghost-copy" aria-hidden="true"></span>
+            </span>
+            <span class="label small">
+              <span class="text">Preparing CSS example</span>
+              <span class="window" aria-hidden="true"><span class="copy">Preparing CSS example</span></span>
+            </span>
+          </div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Copy moves the other way</button>
+        <button type="button" class="opt" id="show-window" aria-pressed="false">Outlines</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p>The label has its normal grey text and, on top of it, a masked <strong>window</strong> holding a darker <strong>copy</strong> of the same text. The window moves right (from −50% to 125%) and the copy moves left by the same amount (from 50% to −125%). The two always add up to zero, so the copy stays exactly on top of the label and only the mask's bright band travels across it.</p>
+    <ul>
+      <li>The mask shows only the band between 20% and 30% of the window, with soft edges out to 0% and 50%.</li>
+      <li><code>steps(48, end)</code> over 1 s gives at most 48 positions a second, even on a 120 Hz screen. The readout counts them live.</li>
+      <li>Turn off <em>Copy moves the other way</em>: the copy now rides along with the window and the dark text slides over the grey one. The sum is no longer zero.</li>
+      <li><em>Outlines</em> draws the window in pink, with the mask's band tinted, and the copy in blue. The window leaves the label completely at both ends.</li>
+      <li>The older way, still in the same stylesheet (<code>.loading-shimmer</code>), animates <code>background-position</code> under <code>background-clip: text</code>. Demo 11 uses it.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>In ChatGPT both animations run once. Here they loop so there is time to look. Class names are shortened; the real hashed names are in the comments.</p>
+    <h2>Checked here</h2>
+    <p>Pausing the animations and stepping 1 ms at a time, the window goes through exactly 48 positions in 1 s, and the two layers add up to 0 px at all 1,000 points.</p>
+  </section>
+
+  <nav class="pager"><span></span><a href="02-label-handoff.html">02 · Label handoff →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const label = document.getElementById("big");
+  const win = label.querySelector(".window");
+  const copy = label.querySelector(".copy");
+  const stage = document.getElementById("stage");
+  const showBtn = document.getElementById("show-window");
+  const ghostCopy = label.querySelector(".ghost-copy");
+
+  // Keep every layer on the window's clock when one of them (re)starts.
+  function resync() {
+    for (const root of document.querySelectorAll(".label")) {
+      const t = root.querySelector(".window").getAnimations()[0]?.currentTime ?? 0;
+      root.querySelectorAll(".copy, .ghost, .ghost-copy")
+        .forEach((el) => el.getAnimations().forEach((a) => (a.currentTime = t)));
+    }
+  }
+  // Without the copy's animation, the blue box rides along with the window.
+  demo.onToggle((v) => {
+    ghostCopy.style.animation = v ? "" : "copy-off 1s steps(48, end) infinite";
+    resync();
+  });
+  showBtn.addEventListener("click", () => {
+    const v = showBtn.getAttribute("aria-pressed") !== "true";
+    showBtn.setAttribute("aria-pressed", String(v));
+    stage.classList.toggle("show-window", v);
+    resync();
+  });
+
+  // How many different window positions showed up in the last second.
+  const seen = [];
+  (function sample(t) {
+    seen.push([t, demo.tx(win).toFixed(2)]);
+    while (seen.length && t - seen[0][0] > 1000) seen.shift();
+    requestAnimationFrame(sample);
+  })(performance.now());
+
+  demo.readout(() => {
+    const w = label.offsetWidth;
+    const a = (demo.tx(win) / w) * 100;
+    const b = (demo.tx(copy) / w) * 100;
+    const distinct = new Set(seen.map((s) => s[1])).size;
+    return `window ${demo.fmt(a)}%   copy ${b >= 0 ? "+" : ""}${demo.fmt(b)}%   sum ${demo.fmt(a + b)}%\n` +
+      `window positions in the last second: ${distinct}`;
+  });
+</script>
+</body>
+</html>

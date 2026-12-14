@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Spring with linear() · ChatGPT CSS tricks</title>
+<link rel="stylesheet" href="assets/stage.css">
+<style id="stage-css">
+  /* Demo layout only, not part of the trick */
+  .image-card {
+    position: relative;
+    z-index: 2;
+    display: block;
+    align-self: flex-start;
+    width: 184px;
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: none;
+    cursor: zoom-in;
+    transform-origin: 0 0;
+  }
+  .image-card svg { display: block; width: 100%; height: 100%; }
+  .image-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .image-card.open {
+    cursor: zoom-out;
+    transform: translate(var(--open-x), var(--open-y)) scale(var(--open-s));
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--window);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .6s ease-out;
+  }
+  .app-main.preview .backdrop { opacity: .96; }
+  .trail { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .trail i {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
+    border-radius: 50%;
+    border: 2px solid var(--window);
+    background: var(--pink);
+    animation: pop .1s ease-out both;
+  }
+  .trail i.ref { background: var(--dim); }
+  @keyframes pop { from { scale: 0 } }
+</style>
+<!-- The trick: this CSS is printed in the code column -->
+<style id="demo-css">
+  :root {
+    --ease-spring-snappy: linear(0, .086,
+      .2539, .428, .5786, .698, .7879,
+      .8534, .8998, .9323, .9546, .9697,
+      .98, .9868, .9913, .9943, .9963,
+      .9976, .9985, 1);
+  }
+</style>
+<style id="key-on">
+  .image-card {
+    /* .6s is the demo's */
+    transition: transform .6s
+      var(--ease-spring-snappy);
+  }
+</style>
+<style id="key-off">
+  .image-card {
+    /* .6s is the demo's */
+    transition: transform .6s
+      ease-out;
+  }
+</style>
+<script>document.getElementById("key-off").disabled = true;</script>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="back" href="index.html">← All 12 tricks</a>
+    <span class="num">10 / 12</span>
+    <span class="status read">Read in the CSS only, tested here</span>
+    <h1>A spring with no JavaScript: <code>linear()</code></h1>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="app" id="stage">
+        <div class="app-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="app-main" id="main">
+          <div class="chat-bubble">Show me a mountain lake</div>
+          <div class="chat-lines"><i style="width: 88%"></i><i style="width: 62%"></i></div>
+          <button type="button" class="image-card" id="card" aria-label="Open image">
+            <svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+              <rect width="300" height="200" fill="#4aa8f81f"/>
+              <circle cx="204" cy="66" r="22" fill="#e8617c"/>
+              <path d="M0 140 L64 78 L112 120 L170 62 L246 128 L300 96 L300 200 L0 200Z" fill="#4aa8f880"/>
+              <path d="M0 160 L78 112 L150 156 L214 122 L300 162 L300 200 L0 200Z" fill="#4aa8f8"/>
+              <rect y="164" width="300" height="36" fill="#4aa8f84d"/>
+            </svg>
+          </button>
+          <div class="chat-lines"><i style="width: 92%"></i><i style="width: 80%"></i><i style="width: 46%"></i></div>
+          <div class="chat-composer"><span class="plus">+</span><span class="field">Ask anything</span><span class="send"></span></div>
+          <div class="backdrop" aria-hidden="true"></div>
+          <div class="trail" id="trail" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="key-btn" role="switch" aria-checked="true"><span class="switch"></span>Spring easing</button>
+        <button type="button" id="open">Open image</button>
+        <button type="button" class="opt" id="loop" aria-pressed="true">Loop</button>
+        <div class="speed" role="group" aria-label="Playback speed"><button type="button" data-rate="1" aria-pressed="true">1×</button><button type="button" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-rate="0.25" aria-pressed="false">0.25×</button><button type="button" data-rate="0.1" aria-pressed="false">0.1×</button></div>
+      </div>
+      <pre class="readout" id="readout"></pre>
+    </div>
+    <div class="code-col"><pre id="code"></pre></div>
+  </div>
+
+  <section class="notes">
+    <h2>How it works</h2>
+    <p><code>linear()</code> takes a list of points and joins them with straight lines. Without percentages the points are spread evenly in time: here there are 20, one every 1/19 of the duration. With enough points the lines can trace any curve, including a spring, which used to need JavaScript.</p>
+    <ul>
+      <li>The values rise fast (0.57 at 21% of the time) and reach 1 without going past it: a spring with no bounce.</li>
+      <li>Click the image or <em>Open image</em>: it opens into a preview with the spring. Each pink dot marks the card's bottom-right corner at one of the 20 points. They start far apart and bunch up near the end.</li>
+      <li>Turn off <em>Spring easing</em>: the card uses <code>ease-out</code>, and the next open leaves grey dots at the top-right corner. Both trails stay on screen, so the two curves can be compared run against run.</li>
+      <li>At 0.25× the 0.6 s transition takes 2.4 s, as in the video. The readout compares the card's live position with the curve at the same moment.</li>
+    </ul>
+    <h2>Changed for the demo</h2>
+    <p>The 0.6 s duration is the demo's. In the app this curve drives the image preview view transitions (demo 08) and the animated word swap, with durations the script doesn't give. Here the preview is a plain CSS transition on <code>transform</code>, it opens and closes in a loop, and <code>.image-card</code> is a made-up class name. Each dot is placed where the browser says the curve is at that point: the page reads the card's computed <code>transition-timing-function</code> and evaluates it with a detached Web Animations effect. The old demo's graph of the two curves is replaced by these trails.</p>
+    <h2>Checked here</h2>
+    <p>It works as the script describes. Pausing the transition at every 1/19 of the duration, the card was exactly at the point's value (largest error 0.000003). The 20 values only go up and the highest is 1.</p>
+  </section>
+
+  <nav class="pager"><a href="09-superellipse.html">← 09 · Superellipse</a><a href="11-pause-variable.html">11 · One variable pauses →</a></nav>
+</div>
+
+<script src="assets/demo.js"></script>
+<script>
+  const card = document.getElementById("card");
+  const main = document.getElementById("main");
+  const trail = document.getElementById("trail");
+  const openBtn = document.getElementById("open");
+  const loopBtn = document.getElementById("loop");
+
+  // Where the card goes when it opens: the full width of the column, centred
+  // vertically. A translate and a uniform scale from the top-left corner.
+  let geo;
+  function measure() {
+    const cs = getComputedStyle(main);
+    const padL = parseFloat(cs.paddingLeft);
+    const inner = main.clientWidth - padL - parseFloat(cs.paddingRight);
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+    const s = inner / w;
+    geo = {
+      x: card.offsetLeft,
+      y: card.offsetTop,
+      w,
+      h,
+      s,
+      dx: padL - card.offsetLeft,
+      dy: (main.clientHeight - h * s) / 2 - card.offsetTop,
+    };
+    card.style.setProperty("--open-x", geo.dx + "px");
+    card.style.setProperty("--open-y", geo.dy + "px");
+    card.style.setProperty("--open-s", geo.s);
+  }
+  measure();
+  addEventListener("resize", () => {
+    measure();
+    trail.textContent = "";
+  });
+
+  // The browser's own value of a timing function at time t (0 to 1), from an
+  // effect with no target that is never played.
+  const probe = new Animation(new KeyframeEffect(null, null, { duration: 1000, fill: "both" }));
+  function eased(easing, t) {
+    probe.effect.updateTiming({ easing });
+    probe.currentTime = t * 1000;
+    return probe.effect.getComputedTiming().progress;
+  }
+
+  const transition = () =>
+    card.getAnimations().find((a) => a.transitionProperty === "transform");
+
+  // A dot at the card's corner for progress p: the spring's at the bottom
+  // right, ease-out's at the top right, as in the video.
+  function dot(kind, p) {
+    const k = 1 + (geo.s - 1) * p;
+    const d = document.createElement("i");
+    d.className = kind;
+    d.style.left = geo.x + geo.dx * p + geo.w * k + "px";
+    d.style.top = geo.y + geo.dy * p + (kind === "spring" ? geo.h * k : 0) + "px";
+    trail.append(d);
+  }
+
+  // One dot every 1/19 of the duration, when the live transition gets there.
+  let trailRun = 0;
+  function drawTrail(a) {
+    const run = ++trailRun;
+    const easing = getComputedStyle(card).transitionTimingFunction;
+    const kind = easing.startsWith("linear(") ? "spring" : "ref";
+    trail.querySelectorAll("." + kind).forEach((d) => d.remove());
+    const dur = a.effect.getTiming().duration;
+    const points = Array.from({ length: 20 }, (_, k) => eased(easing, k / 19));
+    let k = 0;
+    (function step() {
+      if (run !== trailRun || a.playState === "idle") return;
+      while (k < 20 && (a.playState === "finished" || a.currentTime >= (k / 19) * dur - 1e-6))
+        dot(kind, points[k++]);
+      if (k < 20) requestAnimationFrame(step);
+    })();
+  }
+
+  let open = false;
+  let fromRest = true;
+  function setOpen(v) {
+    const atRest = !transition();
+    fromRest = atRest;
+    open = v;
+    card.classList.toggle("open", v);
+    main.classList.toggle("preview", v);
+    card.setAttribute("aria-label", v ? "Close image" : "Open image");
+    openBtn.textContent = v ? "Close image" : "Open image";
+    if (v && atRest) {
+      const a = transition();
+      if (a) drawTrail(a);
+    } else trailRun++;
+  }
+
+  let loop = true;
+  function setLoop(v) {
+    loop = v;
+    loopBtn.setAttribute("aria-pressed", String(v));
+  }
+  loopBtn.addEventListener("click", () => setLoop(!loop));
+  for (const b of [card, openBtn])
+    b.addEventListener("click", () => {
+      setLoop(false);
+      setOpen(!open);
+    });
+
+  (async () => {
+    await demo.wait(500);
+    for (;;) {
+      if (loop) setOpen(!open);
+      await demo.wait(open ? 1500 : 1100);
+    }
+  })();
+
+  // The token's own numbers, read back from the stylesheet.
+  const P = getComputedStyle(document.documentElement)
+    .getPropertyValue("--ease-spring-snappy")
+    .match(/[\d.]+/g)
+    .map(Number);
+  const rising = P.every((v, i) => i === 0 || v >= P[i - 1]);
+  const springTf = `linear(${P.join(", ")})`;
+
+  demo.readout(() => {
+    const tf = getComputedStyle(card).transitionTimingFunction;
+    const shown = tf.startsWith("linear(")
+      ? `linear(${P.slice(0, 3).join(", ")}, … ${P.slice(-2).join(", ")})`
+      : tf;
+    const a = transition();
+    let now = `card ${open ? "open" : "closed"}`;
+    if (a && a.playState === "running") {
+      const t = a.currentTime / a.effect.getTiming().duration;
+      const m = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+      const way = (m.a - 1) / (geo.s - 1);
+      const p = open ? way : 1 - way;
+      now = `card ${open ? "opening" : "closing"}: ${Math.round(t * 100)}% of the time, ` +
+        `${p.toFixed(4)} of the way`;
+      // The curve this transition runs on, at the same moment.
+      if (fromRest) now += ` (curve ${eased(a.effect.getTiming().easing, t).toFixed(4)})`;
+    }
+    return `transition-timing-function: ${shown}\n` +
+      `${P.length} points, ${rising ? "always going up" : "not monotonic"}, highest ${Math.max(...P)}: no overshoot\n` +
+      `at 25% of the time: spring ${eased(springTf, 0.25).toFixed(2)}, ease-out ${eased("ease-out", 0.25).toFixed(2)}\n` +
+      now;
+  });
+</script>
+</body>
+</html>
