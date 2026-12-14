@@ -8,6 +8,10 @@ The write-up with all the details is on dev.to: [12 CSS tricks I found in chatgp
 
 ## Open the demos
 
+Online: **[leonardoelias.github.io/chatgpt-css-tricks/demos](https://leonardoelias.github.io/chatgpt-css-tricks/demos/)**. Use a recent Chrome; some of these features aren't in other browsers yet.
+
+Or locally:
+
 ```bash
 git clone https://github.com/leonardoelias/chatgpt-css-tricks.git
 open chatgpt-css-tricks/demos/index.html
