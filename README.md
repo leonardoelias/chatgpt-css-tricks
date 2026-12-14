@@ -4,7 +4,7 @@ I read the CSS that chatgpt.com served on December 13, 2026, and picked out the 
 
 ![One frame from each of the twelve clips: a chat window on the left, its CSS on the right](media/overview.png)
 
-The write-up with all the details is on dev.to: [12 CSS tricks I found in chatgpt.com's stylesheet](https://dev.to/leonardoelias).
+The write-up with all the details is on dev.to: [12 CSS tricks I found in chatgpt.com's stylesheet](https://dev.to/leonardoelias/12-css-tricks-i-found-in-chatgptcoms-stylesheet-3196).
 
 ## Open the demos
 
